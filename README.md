@@ -52,11 +52,13 @@
 
 ## Зависимость для DeepSeek
 
-Нужен включённый плагин DeepSeek Harness **`@local/dsh-activity-api`**. Он пишет файл-подсказку `%LOCALAPPDATA%\dsh-activity\endpoint.json` с адресом своего `/activity`; порт веб-интерфейса Харнеса меняется при каждом запуске, поэтому искать его руками не нужно. Если плагин недоступен, источник показывает «Не работает» и пишет причину в журнал — без догадок по времени файлов.
+Нужен включённый плагин DeepSeek Harness **`@local/dsh-activity-api`** — установка и релизы описаны в отдельном репозитории [ElenaMe-siaglobe/dsh-activity-api](https://github.com/ElenaMe-siaglobe/dsh-activity-api). Он пишет файл-подсказку `%LOCALAPPDATA%\dsh-activity\endpoint.json` с адресом своего `/activity`; порт веб-интерфейса Харнеса меняется при каждом запуске, поэтому искать его руками не нужно. Если плагин недоступен, источник показывает «Не работает» и пишет причину в журнал — без догадок по времени файлов. Приёмнику на другом ПК DSH и плагин не нужны.
 
 ## Сборка и лицензия
 
 Программа выпускается только через **SiaPublish**. Файл `build.json` — внутренний контракт сборки SiaGlobe и **в репозиторий не входит** (исключён `.gitignore`); архив `SiaAI-Status-<версия>-release_*.zip` содержит `SiaAI-Status.exe`, `SiaUpdater.exe`, нативные библиотеки, `themes/` и `lang/`.
+
+Для запуска нужен **.NET 10 Desktop Runtime (x64)** — сборка не self-contained. Установленный архив уже содержит `themes/` и `lang/`; `config.json` и `build.json` в репозиторий и архив не входят.
 
 Лицензия — [MIT](LICENSE). Автор — Elena Me, SiaGlobe.
 
