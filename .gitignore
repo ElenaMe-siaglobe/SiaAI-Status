@@ -17,6 +17,11 @@ TestResults/
 *.exe
 *.dll
 *.nupkg
+*.snupkg
+*.so
+*.dylib
+*.deps.json
+*.runtimeconfig.json
 SiaAI-Status_zip/
 
 # Internal SiaGlobe build contract — must never be published on GitHub
@@ -26,11 +31,31 @@ build.json
 config.json
 *.config.json
 *.log
+*.log.*
 *.bak
 *.tmp
 ui.json
 _private/
 temp/
+logs/
+log/
+
+# Secrets and local configuration that must not reach GitHub
+appsettings*.json
+secrets.json
+.env
+.env.*
+*.pem
+*.key
+*.pfx
+*.p12
+*.userprefs
+
+# Patch debris and editor temp files
+*.orig
+*.rej
+*.swp
+*~
 
 # Debug captures and local temporary files
 shots/
