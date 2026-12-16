@@ -1,0 +1,278 @@
+<!-- MIT License · Copyright (c) 2026 Elena Me · SiaPLC-AiStudio (SiaGlobe, SiaPLC) · Source: https://siaplc.ru · MANIFEST-CODE-MIT -->
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:controls="using:SiaAIStatus.Controls"
+        xmlns:loc="using:SiaAIStatus.Controls"
+        x:Class="SiaAIStatus.Views.SettingsWindow"
+        loc:Loc.Key="settings.window_title"
+        Title="SiaAI-Status"
+        Width="940" Height="880" MinWidth="760" MinHeight="620"
+        ShowInTaskbar="True"
+        WindowStartupLocation="CenterScreen"
+        WindowDecorations="BorderOnly"
+        ExtendClientAreaToDecorationsHint="True"
+        ExtendClientAreaTitleBarHeightHint="56"
+        Background="{DynamicResource FlBgBrush}"
+        FontFamily="{DynamicResource FlUiFont}">
+
+  <Window.Styles>
+    <Style Selector="TextBlock">
+      <Setter Property="Foreground" Value="{DynamicResource FlTextBrush}"/>
+    </Style>
+    <Style Selector="TextBlock.cardTitle">
+      <Setter Property="FontSize" Value="15"/>
+      <Setter Property="FontWeight" Value="Bold"/>
+      <Setter Property="Foreground" Value="{DynamicResource FlTextBrush}"/>
+    </Style>
+    <Style Selector="TextBlock.caption">
+      <Setter Property="FontSize" Value="12"/>
+      <Setter Property="FontWeight" Value="Bold"/>
+      <Setter Property="Foreground" Value="{DynamicResource FlMutedBrush}"/>
+    </Style>
+    <Style Selector="TextBlock.small">
+      <Setter Property="FontSize" Value="12.5"/>
+      <Setter Property="Foreground" Value="{DynamicResource FlMutedBrush}"/>
+      <Setter Property="TextWrapping" Value="Wrap"/>
+    </Style>
+    <Style Selector="TextBlock.value">
+      <Setter Property="FontSize" Value="13"/>
+      <Setter Property="Foreground" Value="{DynamicResource FlTextBrush}"/>
+      <Setter Property="TextWrapping" Value="Wrap"/>
+      <Setter Property="VerticalAlignment" Value="Center"/>
+    </Style>
+    <Style Selector="TextBlock.valueMono">
+      <Setter Property="FontFamily" Value="{DynamicResource FlMonoFont}"/>
+      <Setter Property="FontSize" Value="12.5"/>
+      <Setter Property="Foreground" Value="{DynamicResource FlTextBrush}"/>
+      <Setter Property="TextWrapping" Value="Wrap"/>
+      <Setter Property="VerticalAlignment" Value="Center"/>
+    </Style>
+    <Style Selector="TextBlock.aboutLine">
+      <Setter Property="FontSize" Value="12.5"/>
+      <Setter Property="Foreground" Value="{DynamicResource FlTextBrush}"/>
+      <Setter Property="VerticalAlignment" Value="Center"/>
+    </Style>
+    <Style Selector="Button.tool">
+      <Setter Property="Background" Value="{DynamicResource FlPanelAltBrush}"/>
+      <Setter Property="Foreground" Value="{DynamicResource FlTextBrush}"/>
+      <Setter Property="BorderBrush" Value="{DynamicResource FlLineBrush}"/>
+      <Setter Property="BorderThickness" Value="2"/>
+      <Setter Property="CornerRadius" Value="{DynamicResource FlButtonRadius}"/>
+      <Setter Property="Padding" Value="14,8"/>
+      <Setter Property="FontSize" Value="13"/>
+      <Setter Property="FontWeight" Value="SemiBold"/>
+      <Setter Property="MinHeight" Value="36"/>
+      <Setter Property="Cursor" Value="Hand"/>
+    </Style>
+    <Style Selector="Button.tool:pointerover">
+      <Setter Property="Foreground" Value="{DynamicResource FlAccentBrush}"/>
+    </Style>
+    <Style Selector="Button.tool:pointerover /template/ ContentPresenter">
+      <Setter Property="Background" Value="{DynamicResource FlAccentSoftBrush}"/>
+      <Setter Property="BorderBrush" Value="{DynamicResource FlAccentBrush}"/>
+    </Style>
+    <Style Selector="Button.link">
+      <Setter Property="Background" Value="Transparent"/>
+      <Setter Property="BorderThickness" Value="0"/>
+      <Setter Property="Padding" Value="0"/>
+      <Setter Property="MinHeight" Value="0"/>
+      <Setter Property="Foreground" Value="{DynamicResource FlAccentBrush}"/>
+      <Setter Property="FontSize" Value="12.5"/>
+      <Setter Property="FontWeight" Value="SemiBold"/>
+      <Setter Property="Cursor" Value="Hand"/>
+    </Style>
+    <Style Selector="Button.link:pointerover /template/ ContentPresenter">
+      <Setter Property="Background" Value="Transparent"/>
+      <Setter Property="TextBlock.Foreground" Value="{DynamicResource FlAccentHoverBrush}"/>
+    </Style>
+    <Style Selector="Button.sysBtn">
+      <Setter Property="Width" Value="42"/>
+      <Setter Property="Height" Value="32"/>
+      <Setter Property="Background" Value="Transparent"/>
+      <Setter Property="BorderThickness" Value="0"/>
+      <Setter Property="Padding" Value="0"/>
+      <Setter Property="CornerRadius" Value="{DynamicResource FlButtonRadius}"/>
+      <Setter Property="Cursor" Value="Hand"/>
+      <Setter Property="VerticalAlignment" Value="Center"/>
+    </Style>
+    <Style Selector="Button.sysBtn TextBlock">
+      <Setter Property="Foreground" Value="{DynamicResource FlHeaderTextBrush}"/>
+      <Setter Property="FontSize" Value="14"/>
+      <Setter Property="HorizontalAlignment" Value="Center"/>
+      <Setter Property="VerticalAlignment" Value="Center"/>
+    </Style>
+    <Style Selector="Button.sysBtn:pointerover /template/ ContentPresenter">
+      <Setter Property="Background" Value="{DynamicResource FlPanelAltBrush}"/>
+    </Style>
+    <Style Selector="Button.sysBtn.close:pointerover /template/ ContentPresenter">
+      <Setter Property="Background" Value="{DynamicResource FlAlarmBrush}"/>
+    </Style>
+    <Style Selector="Button.sysBtn.close:pointerover TextBlock">
+      <Setter Property="Foreground" Value="{DynamicResource FlPrimaryFgBrush}"/>
+    </Style>
+    <Style Selector="ToggleButton">
+      <Setter Property="CornerRadius" Value="{DynamicResource FlButtonRadius}"/>
+    </Style>
+    <Style Selector="TextBox">
+      <Setter Property="CornerRadius" Value="{DynamicResource FlButtonRadius}"/>
+    </Style>
+    <Style Selector="CheckBox">
+      <Setter Property="CornerRadius" Value="{DynamicResource FlButtonRadius}"/>
+      <Setter Property="Foreground" Value="{DynamicResource FlTextBrush}"/>
+      <Setter Property="FontSize" Value="13.5"/>
+      <Setter Property="Cursor" Value="Hand"/>
+    </Style>
+    <Style Selector="CheckBox /template/ Border#NormalRectangle">
+      <Setter Property="CornerRadius" Value="{DynamicResource FlButtonRadius}"/>
+    </Style>
+    <Style Selector="Slider">
+      <Setter Property="Foreground" Value="{DynamicResource FlAccentBrush}"/>
+      <Setter Property="Margin" Value="0,2,0,0"/>
+    </Style>
+  </Window.Styles>
+
+  <Grid RowDefinitions="Auto,*" Background="{DynamicResource FlBgBrush}">
+    <Border x:Name="TitleBar" Grid.Row="0" Height="56"
+            Background="{DynamicResource FlHeaderBrush}"
+            BorderBrush="{DynamicResource FlLineBrush}" BorderThickness="0,0,0,1">
+      <Grid ColumnDefinitions="*,Auto">
+        <StackPanel Orientation="Horizontal" Spacing="10" Margin="16,0,0,0" VerticalAlignment="Center">
+          <controls:LogoMark Width="28" Height="28"
+                             Plate="{DynamicResource FlAccentBrush}"
+                             Glyph="{DynamicResource FlLogoTextBrush}"/>
+          <TextBlock loc:Loc.Key="settings.window_title" FontSize="17" FontWeight="Bold"
+                     Foreground="{DynamicResource FlHeaderTextBrush}" VerticalAlignment="Center"/>
+        </StackPanel>
+        <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,2,0">
+          <Button Classes="sysBtn" Click="OnMinimizeClick"><TextBlock Text="—"/></Button>
+          <Button Classes="sysBtn" Click="OnMaximizeClick"><TextBlock x:Name="SettingsMaximizeGlyph" Text="□"/></Button>
+          <Button Classes="sysBtn close" Click="OnCloseClick"><TextBlock Text="✕"/></Button>
+        </StackPanel>
+      </Grid>
+    </Border>
+
+    <LayoutTransformControl x:Name="SettingsScaleHost" Grid.Row="1">
+      <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+        <Grid Margin="18,16,18,18" RowDefinitions="Auto,Auto,Auto" RowSpacing="12">
+
+          <!-- General -->
+          <controls:ThemeCard Grid.Row="0"
+                              Fill="{DynamicResource FlPanelBrush}"
+                              Stroke="{DynamicResource FlLineBrush}"
+                              ShadowBrush="{DynamicResource FlCardShadowBrush}"
+                              StrokeThickness="{DynamicResource FlCardBorderThickness}"
+                              Radius="{DynamicResource FlCardRadius}"
+                              HudMode="{DynamicResource FlHudMode}"
+                              Accent="{DynamicResource FlAccentBrush}">
+            <StackPanel Margin="18,14,18,16" Spacing="12">
+              <TextBlock Classes="cardTitle" loc:Loc.Key="settings.general"/>
+              <Grid ColumnDefinitions="190,*" RowDefinitions="Auto,Auto,Auto,Auto" RowSpacing="6">
+                <TextBlock Grid.Row="0" Grid.Column="0" Classes="caption" loc:Loc.Key="settings.theme"/>
+                <TextBlock x:Name="ThemeText" Grid.Row="0" Grid.Column="1" Classes="value" FontWeight="SemiBold"/>
+                <TextBlock Grid.Row="1" Grid.Column="0" Classes="caption" loc:Loc.Key="settings.api"/>
+                <TextBlock x:Name="ApiText" Grid.Row="1" Grid.Column="1" Classes="valueMono"/>
+                <TextBlock Grid.Row="2" Grid.Column="0" Classes="caption" loc:Loc.Key="settings.settings"/>
+                <TextBlock x:Name="ConfigPathText" Grid.Row="2" Grid.Column="1" Classes="valueMono"/>
+                <TextBlock Grid.Row="3" Grid.Column="0" Classes="caption" loc:Loc.Key="settings.journal"/>
+                <TextBlock x:Name="LogPathText" Grid.Row="3" Grid.Column="1" Classes="valueMono"/>
+              </Grid>
+              <Border Height="1" Background="{DynamicResource FlLineBrush}"/>
+              <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                <StackPanel Spacing="2">
+                  <TextBlock Classes="caption" loc:Loc.Key="settings.update"/>
+                  <TextBlock x:Name="UpdateStatusText" Classes="small"/>
+                </StackPanel>
+                <Button Grid.Column="1" Classes="tool" Click="OnUpdateClick" VerticalAlignment="Center" loc:Loc.Key="settings.check_update"/>
+              </Grid>
+              <Border Height="1" Background="{DynamicResource FlLineBrush}"/>
+              <CheckBox x:Name="HideIpCheck" loc:Loc.Key="settings.hide_ip"/>
+            </StackPanel>
+          </controls:ThemeCard>
+
+          <!-- Display and Tray -->
+          <Grid Grid.Row="1" ColumnDefinitions="*,*" ColumnSpacing="12">
+            <controls:ThemeCard Grid.Column="0"
+                                Fill="{DynamicResource FlPanelBrush}"
+                                Stroke="{DynamicResource FlLineBrush}"
+                                ShadowBrush="{DynamicResource FlCardShadowBrush}"
+                                StrokeThickness="{DynamicResource FlCardBorderThickness}"
+                                Radius="{DynamicResource FlCardRadius}"
+                                HudMode="{DynamicResource FlHudMode}"
+                                Accent="{DynamicResource FlAccentBrush}">
+              <StackPanel Margin="18,14,18,16" Spacing="8">
+                <TextBlock Classes="cardTitle" loc:Loc.Key="settings.display"/>
+                <Grid ColumnDefinitions="*,Auto" Margin="0,2,0,0">
+                  <TextBlock Classes="caption" loc:Loc.Key="settings.font_size"/>
+                  <TextBlock x:Name="FontValueText" Grid.Column="1" Classes="valueMono" Foreground="{DynamicResource FlAccentBrush}"/>
+                </Grid>
+                <Slider x:Name="FontSlider" Minimum="14" Maximum="32" TickFrequency="1" IsSnapToTickEnabled="True"/>
+                <TextBlock Classes="small" loc:Loc.Key="settings.font_hint"/>
+                <Grid ColumnDefinitions="*,Auto" Margin="0,6,0,0">
+                  <TextBlock Classes="caption" loc:Loc.Key="settings.zoom"/>
+                  <TextBlock x:Name="ZoomValueText" Grid.Column="1" Classes="valueMono" Foreground="{DynamicResource FlAccentBrush}"/>
+                </Grid>
+                <Slider x:Name="ZoomSlider" Minimum="0.8" Maximum="1.4" TickFrequency="0.05" IsSnapToTickEnabled="True"/>
+                <TextBlock Classes="small" loc:Loc.Key="settings.zoom_hint2"/>
+                <TextBlock x:Name="ScaleValueText" Classes="value" FontWeight="SemiBold" Margin="0,2,0,0"/>
+              </StackPanel>
+            </controls:ThemeCard>
+
+            <controls:ThemeCard Grid.Column="1"
+                                Fill="{DynamicResource FlPanelBrush}"
+                                Stroke="{DynamicResource FlLineBrush}"
+                                ShadowBrush="{DynamicResource FlCardShadowBrush}"
+                                StrokeThickness="{DynamicResource FlCardBorderThickness}"
+                                Radius="{DynamicResource FlCardRadius}"
+                                HudMode="{DynamicResource FlHudMode}"
+                                Accent="{DynamicResource FlAccentBrush}">
+              <StackPanel Margin="18,14,18,16" Spacing="10">
+                <TextBlock Classes="cardTitle" loc:Loc.Key="settings.tray"/>
+                <CheckBox x:Name="StartInTrayCheck" loc:Loc.Key="settings.start_in_tray"/>
+                <CheckBox x:Name="OpenMaximizedCheck" loc:Loc.Key="settings.open_maximized"/>
+                <TextBlock Classes="small" loc:Loc.Key="settings.tray_hint"/>
+              </StackPanel>
+            </controls:ThemeCard>
+          </Grid>
+
+          <!-- About -->
+          <controls:ThemeCard Grid.Row="2"
+                              Fill="{DynamicResource FlPanelBrush}"
+                              Stroke="{DynamicResource FlLineBrush}"
+                              ShadowBrush="{DynamicResource FlCardShadowBrush}"
+                              StrokeThickness="{DynamicResource FlCardBorderThickness}"
+                              Radius="{DynamicResource FlCardRadius}"
+                              HudMode="{DynamicResource FlHudMode}"
+                              Accent="{DynamicResource FlAccentBrush}">
+            <StackPanel Margin="18,14,18,16" Spacing="8">
+              <TextBlock Classes="cardTitle" loc:Loc.Key="settings.about"/>
+              <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                <StackPanel Orientation="Horizontal" Spacing="10">
+                  <controls:LogoMark Width="34" Height="34"
+                                     Plate="{DynamicResource FlAccentBrush}"
+                                     Glyph="{DynamicResource FlLogoTextBrush}"/>
+                  <TextBlock loc:Loc.Key="app.name" FontSize="17" FontWeight="Bold"
+                             Foreground="{DynamicResource FlTextBrush}" VerticalAlignment="Center"/>
+                </StackPanel>
+                <Border Grid.Column="1" Background="{DynamicResource FlPanelAltBrush}"
+                        BorderBrush="{DynamicResource FlLineBrush}" BorderThickness="1"
+                        CornerRadius="{DynamicResource FlButtonRadius}" Padding="10,4" VerticalAlignment="Center">
+                  <TextBlock x:Name="AboutVersionText" Classes="valueMono"
+                             Foreground="{DynamicResource FlAccentBrush}" FontWeight="SemiBold"/>
+                </Border>
+              </Grid>
+              <TextBlock Classes="small" MaxWidth="860" HorizontalAlignment="Left" loc:Loc.Key="settings.about_text"/>
+              <WrapPanel Orientation="Horizontal" Margin="0,4,0,0">
+                <TextBlock Classes="aboutLine" loc:Loc.Key="footer.brand"/>
+                <Button Classes="link" Click="OnOpenSiteClick" Margin="4,0,0,0" loc:Loc.Key="footer.site_label"/>
+                <TextBlock Classes="aboutLine" Margin="4,0,0,0" loc:Loc.Key="footer.developer"/>
+                <Button Classes="link" Click="OnOpenAuthorClick" Margin="4,0,0,0" loc:Loc.Key="footer.author_label"/>
+                <TextBlock Classes="aboutLine" Margin="4,0,0,0" loc:Loc.Key="footer.license"/>
+              </WrapPanel>
+            </StackPanel>
+          </controls:ThemeCard>
+
+        </Grid>
+      </ScrollViewer>
+    </LayoutTransformControl>
+  </Grid>
+</Window>

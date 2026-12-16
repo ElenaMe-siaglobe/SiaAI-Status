@@ -1,0 +1,37 @@
+<!-- MIT License · Copyright (c) 2026 Elena Me · SiaPLC-AiStudio (SiaGlobe, SiaPLC) · Source: https://siaplc.ru · MANIFEST-XML-PROJECT -->
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <Authors>Elena Me (https://vk.ru/siaplc)</Authors>
+    <Company>SiaGlobe (https://siaplc.ru)</Company>
+    <Copyright>SiaGlobe © 2026 · Сайт: https://siaplc.ru · Разработчик: Elena Me · https://vk.ru/siaplc · Лицензия: MIT</Copyright>
+    <PackageProjectUrl>https://siaplc.ru</PackageProjectUrl>
+    <PackageLicenseExpression>MIT</PackageLicenseExpression>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <LangVersion>latest</LangVersion>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <AvaloniaNameGeneratorIsEnabled>true</AvaloniaNameGeneratorIsEnabled>
+    <InvariantGlobalization>false</InvariantGlobalization>
+    <AssemblyName>SiaAI-Status</AssemblyName>
+    <RootNamespace>SiaAIStatus</RootNamespace>
+    <Product>SiaAI-Status</Product>
+    <FileDescription>SiaAI-Status — статус DeepSeek: работает или нет; источник и приёмник в одной программе</FileDescription>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <RuntimeIdentifier>win-x64</RuntimeIdentifier>
+    <SelfContained>false</SelfContained>
+    <AvaloniaUseCompiledBindingsByDefault>false</AvaloniaUseCompiledBindingsByDefault>
+    <Version>0.1.49</Version>
+    <FileVersion>0.1.49</FileVersion>
+    <AssemblyVersion>0.1.49</AssemblyVersion>
+    <Company>SiaGlobe</Company>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Avalonia" Version="12.1.4" />
+    <PackageReference Include="Avalonia.Desktop" Version="12.1.4" />
+    <PackageReference Include="Avalonia.Themes.Fluent" Version="12.1.4" />
+    <PackageReference Include="Avalonia.Controls.ColorPicker" Version="12.1.4" />
+  </ItemGroup>
+
+</Project>

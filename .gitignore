@@ -1,0 +1,43 @@
+# SiaAI-Status — .NET 10 / C# / Avalonia
+bin/
+obj/
+publish/
+publish-debug/
+artifacts/
+TestResults/
+*.pdb
+*.user
+*.suo
+*.cache
+.vs/
+.idea/
+.vscode/
+
+# Built binaries and bundled tools (produced by SiaPublish)
+*.exe
+*.dll
+*.nupkg
+SiaAI-Status_zip/
+
+# Internal SiaGlobe build contract — must never be published on GitHub
+build.json
+
+# Local program data and logs (contain real addresses and machine names)
+config.json
+*.config.json
+*.log
+*.bak
+*.tmp
+ui.json
+_private/
+temp/
+
+# Debug captures and local temporary files
+shots/
+screenshots/
+*.tmp.png
+
+# OS / editor
+Thumbs.db
+Desktop.ini
+.DS_Store

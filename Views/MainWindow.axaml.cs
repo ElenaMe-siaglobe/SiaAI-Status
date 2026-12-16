@@ -1,0 +1,533 @@
+/* MIT License · Copyright (c) 2026 Elena Me · SiaPLC-AiStudio (SiaGlobe, SiaPLC) · Source: https://siaplc.ru · MANIFEST-CODE-MIT */
+using System.Diagnostics;
+using System.Text.RegularExpressions;
+using Avalonia;
+using Avalonia.Controls;
+using Avalonia.Interactivity;
+using Avalonia.Media;
+using Avalonia.Threading;
+using SiaAIStatus.Controls;
+using SiaAIStatus.Models;
+using SiaAIStatus.Services;
+
+namespace SiaAIStatus.Views;
+
+/// <summary>Главное окно SiaAI-Status по стандарту SiaPLC-Flasher: XAML, темы, своё окно настроек.</summary>
+public partial class MainWindow : Window
+{
+    private static readonly Regex SecretUrl = new(
+        @"\bhttps?://[^\s,;·)]+",
+        RegexOptions.Compiled | RegexOptions.IgnoreCase);
+
+    private static readonly Regex SecretIp = new(
+        @"\b\d{1,3}(?:\.\d{1,3}){3}(?:/\d{1,2})?(?::\d{1,5})?\b",
+        RegexOptions.Compiled);
+
+    private readonly DispatcherTimer _timer = new() { Interval = TimeSpan.FromSeconds(1) };
+    private readonly List<string> _lines = new();
+    private readonly StatusToast _toast = new();
+    private SettingsWindow? _settingsWindow;
+    private string? _lastToastKey;
+    private DateTime _lastTestSeen = DateTime.MinValue;
+    private string _iconColor = "";
+    private string _shownMode = "";
+    private bool _loading = true;
+    private bool _allowClose;
+    private string _lastDefaultMessage = "";
+
+    public MainWindow()
+    {
+        InitializeComponent();
+        WindowChrome.ApplyWorkAreaFit(this, 1280, 900, 1040, 700);
+        WindowChrome.AttachDrag(this, HeaderBar);
+
+        LoadConfigIntoForm();
+        UpdateThemeButtons();
+        UpdateHideIpButton();
+        ApplySecrets();
+        ApplyScale();
+        FooterVersionText.Text = "v" + AppInfo.Version;
+        HoldSlider.ValueChanged += (_, _) => UpdateHoldLabel();
+        StatusService.Current.Changed += OnServiceChanged;
+        ThemeManager.ThemeApplied += OnThemeApplied;
+        Localization.LanguageChanged += OnLanguageChanged;
+        PropertyChanged += OnWindowPropertyChanged;
+        Opened += (_, _) => { Loc.Apply(this); UpdateLanguageButtons(); ApplyScale(); Refresh(); };
+        Closing += OnWindowClosing;
+        _timer.Tick += (_, _) => Refresh();
+        _timer.Start();
+        _loading = false;
+        Refresh();
+    }
+
+    private void OnServiceChanged() => Dispatcher.UIThread.Post(Refresh);
+
+    private void OnThemeApplied(ThemePalette palette) => Dispatcher.UIThread.Post(() =>
+    {
+        UpdateThemeButtons();
+        Refresh();
+    });
+
+    private void OnLanguageChanged() => Dispatcher.UIThread.Post(() =>
+    {
+        Loc.Apply(this);
+        UpdateLanguageButtons();
+        UpdateThemeButtons();
+        UpdateHideIpButton();
+        ApplySecrets();
+        UpdateHoldLabel();
+        var newDefault = Localization.T("test.default");
+        if (TestMessageBox.Text == _lastDefaultMessage) TestMessageBox.Text = newDefault;
+        _lastDefaultMessage = newDefault;
+        Refresh();
+    });
+
+    private void OnLanguageClick(object? sender, RoutedEventArgs e)
+    {
+        if (sender is not Button { Tag: string code }) return;
+        if (!Localization.SetLanguage(code)) return;
+        var cfg = StatusService.Current.Config;
+        cfg.Language = Localization.Language;
+        cfg.Save();
+    }
+
+    private void UpdateLanguageButtons()
+    {
+        var current = Localization.Language;
+        foreach (var (button, code) in new[]
+                 {
+                     (LangRuButton, "ru"), (LangEnButton, "en"), (LangZhButton, "zh")
+                 })
+        {
+            button.Classes.Set("active", string.Equals(code, current, StringComparison.OrdinalIgnoreCase));
+        }
+    }
+
+    private void OnWindowPropertyChanged(object? sender, AvaloniaPropertyChangedEventArgs e)
+    {
+        if (e.Property == WindowStateProperty)
+        {
+            MaximizeGlyph.Text = WindowState == WindowState.Maximized ? "❐" : "□";
+        }
+    }
+
+    /// <summary>Пересчитать масштаб после смены шрифта/зума в окне настроек.</summary>
+    public void ApplyScale()
+    {
+        var scale = StatusService.Current.Config.UiScale;
+        ScaleHost.LayoutTransform = Math.Abs(scale - 1.0) < 0.001
+            ? null
+            : new ScaleTransform(scale, scale);
+    }
+
+    private void LoadConfigIntoForm()
+    {
+        var cfg = StatusService.Current.Config;
+        ReceiverUrlBox.Text = cfg.ReceiverUrl;
+        SourceUrlBox.Text = cfg.SourceUrl;
+        TrustedBox.Text = cfg.TrustedNetwork;
+        IntervalBox.Text = cfg.IntervalSec.ToString();
+        MachineBox.Text = cfg.Machine;
+        _lastDefaultMessage = Localization.T("test.default");
+        TestMessageBox.Text = _lastDefaultMessage;
+        HoldSlider.Value = Math.Clamp(cfg.NotifyHoldSec, 0, 10);
+        UpdateHoldLabel();
+    }
+
+    private void UpdateHoldLabel()
+    {
+        var sec = (int)Math.Round(HoldSlider.Value);
+        HoldValueText.Text = sec <= 0 ? Localization.T("hold.instant") : Localization.F("hold.sec_fmt", sec);
+    }
+
+    /// <summary>Прочитать форму в config.json и сразу применить (как сохранение настроек).</summary>
+    private void ApplyConfig()
+    {
+        var cfg = StatusService.Current.Config;
+        cfg.ReceiverUrl = (ReceiverUrlBox.Text ?? "").Trim();
+        cfg.SourceUrl = (SourceUrlBox.Text ?? "").Trim();
+        cfg.TrustedNetwork = (TrustedBox.Text ?? "").Trim();
+        cfg.Machine = (MachineBox.Text ?? "").Trim();
+        cfg.IntervalSec = int.TryParse((IntervalBox.Text ?? "").Trim(), out var sec) ? Math.Clamp(sec, 1, 600) : 5;
+        cfg.NotifyHoldSec = Math.Clamp((int)Math.Round(HoldSlider.Value), 0, 10);
+        cfg.Save();
+
+        IntervalBox.Text = cfg.IntervalSec.ToString();
+        UpdateHoldLabel();
+        StatusService.Current.Start(cfg);
+        Say(cfg.Mode == "receiver" ? Localization.T("settings.saved_receiver")
+            : Localization.F("settings.saved_source_fmt", cfg.IntervalSec));
+        Refresh();
+    }
+
+    private void SetMode(string mode)
+    {
+        if (_loading) return;
+        var cfg = StatusService.Current.Config;
+        cfg.Mode = mode == "receiver" ? "receiver" : "source";
+        ApplyConfig();
+    }
+
+    private void OnRoleClick(object? sender, RoutedEventArgs e)
+    {
+        if (sender is Button { Tag: string mode }) SetMode(mode);
+    }
+
+    private void OnApplyClick(object? sender, RoutedEventArgs e) => ApplyConfig();
+
+    private void OnThemeClick(object? sender, RoutedEventArgs e)
+    {
+        if (sender is not Button { Tag: string id }) return;
+        var cfg = StatusService.Current.Config;
+        cfg.Theme = ThemeManager.Resolve(id).Id;
+        cfg.Save();
+        ThemeManager.Apply(ThemeManager.Resolve(cfg.Theme));
+        UpdateThemeButtons();
+    }
+
+    private void UpdateThemeButtons()
+    {
+        var current = ThemeManager.Current.Id;
+        foreach (var (button, id) in new[]
+                 {
+                     (ThemeLumaButton, "luma-1"), (ThemeVectraButton, "vectra-9"), (ThemeKiberButton, "kiber-7")
+                 })
+        {
+            var palette = ThemeManager.Resolve(id);
+            button.Content = palette.DisplayName.Length > 0 ? palette.DisplayName : id.ToUpperInvariant();
+            button.Classes.Set("active", string.Equals(palette.Id, current, StringComparison.OrdinalIgnoreCase));
+        }
+    }
+
+    private void OnHideIpClick(object? sender, RoutedEventArgs e)
+    {
+        var cfg = StatusService.Current.Config;
+        cfg.HideIp = !cfg.HideIp;
+        cfg.Save();
+        UpdateHideIpButton();
+        ApplySecrets();
+        Refresh();
+    }
+
+    /// <summary>Окно настроек поменяло «скрывать адреса» — обновить форму и журнал.</summary>
+    public void RefreshHideIp()
+    {
+        UpdateHideIpButton();
+        ApplySecrets();
+        Refresh();
+    }
+
+    private void UpdateHideIpButton()
+    {
+        var hidden = StatusService.Current.Config.HideIp;
+        HideIpButton.Content = Localization.T(hidden ? "header.hide_ip_on" : "header.hide_ip_off");
+        ToolTip.SetTip(HideIpButton, Localization.T(hidden ? "header.hide_ip_tip_on" : "header.hide_ip_tip_off"));
+    }
+
+    /// <summary>Поля с адресами: скрыты — звёздочки и только чтение; показаны — можно править.</summary>
+    private void ApplySecrets()
+    {
+        var hidden = StatusService.Current.Config.HideIp;
+        foreach (var box in new[] { ReceiverUrlBox, SourceUrlBox, TrustedBox })
+        {
+            box.PasswordChar = hidden ? '*' : '\0';
+            box.IsReadOnly = hidden;
+            ToolTip.SetTip(box, hidden
+                ? Localization.T("header.hide_ip_tip_on")
+                : Localization.T("header.hide_ip_tip_off"));
+        }
+    }
+
+    private string Mask(string text)
+    {
+        if (!StatusService.Current.Config.HideIp || string.IsNullOrEmpty(text)) return text;
+        return SecretIp.Replace(SecretUrl.Replace(text, "********"), "********");
+    }
+
+    private void OnSendNowClick(object? sender, RoutedEventArgs e)
+    {
+        if (StatusService.Current.Config.Mode == "receiver")
+        {
+            Say(Localization.T("source.receiver_only"));
+            return;
+        }
+
+        var message = (TestMessageBox.Text ?? "").Trim();
+        if (message.Length == 0)
+        {
+            message = Localization.T("test.default");
+            TestMessageBox.Text = message;
+        }
+
+        // В журнале видно точный текст, который уходит на приёмник.
+        Say(Localization.F("source.send_started_fmt", message));
+        SendResultText.Text = Localization.F("source.send_started_fmt", message);
+        SendResultText.Classes.Set("ok", false);
+        SendResultText.Classes.Set("error", false);
+
+        Task.Run(() => StatusService.Current.SendNow(true, message)).ContinueWith(task =>
+            Dispatcher.UIThread.Post(() =>
+            {
+                if (task.IsFaulted)
+                {
+                    var error = task.Exception?.GetBaseException().Message ?? Localization.T("common.unknown_error");
+                    SetResult(Localization.F("source.not_sent_simple_fmt", error), error: true);
+                    Say(Localization.F("source.not_sent_simple_fmt", error));
+                    return;
+                }
+
+                var note = task.Result;
+                var stamp = DateTime.Now.ToString("HH:mm:ss");
+                if (note.StartsWith("ok", StringComparison.Ordinal))
+                {
+                    var who = note.Length > 3 ? Localization.F("source.accepted_fmt", note[3..]) : "";
+                    var text = Localization.F("source.send_ok_fmt", stamp, who);
+                    SetResult(text, ok: true);
+                    _toast.ShowStatus(Localization.T("toast.send_ok_title"), text, "#22C55E");
+                    Say(text);
+                }
+                else
+                {
+                    var text = Localization.F("source.not_sent_fmt", stamp, note);
+                    SetResult(text, error: true);
+                    _toast.ShowStatus(Localization.T("toast.send_fail_title"), text, "#EF4444");
+                    Say(text);
+                }
+            }));
+    }
+
+    private void SetResult(string text, bool ok = false, bool error = false)
+    {
+        SendResultText.Text = text;
+        SendResultText.Classes.Set("ok", ok);
+        SendResultText.Classes.Set("error", error);
+    }
+
+    private void OnCheckPingClick(object? sender, RoutedEventArgs e)
+    {
+        var url = StatusService.Current.PeerUrl();
+        if (string.IsNullOrWhiteSpace(url))
+        {
+            Say(Localization.T("ping.need_peer"));
+            return;
+        }
+
+        var port = StatusService.Current.Config.Port;
+        Say(Localization.F("ping.checking_fmt", url));
+        Task.Run(() => NetCheck.Check(url, port)).ContinueWith(task =>
+            Dispatcher.UIThread.Post(() => Say(task.IsFaulted
+                ? Localization.F("ping.failed_fmt", task.Exception?.GetBaseException().Message ?? "")
+                : task.Result)));
+    }
+
+    private void OnSendExternalIpClick(object? sender, RoutedEventArgs e)
+    {
+        if (StatusService.Current.Config.Mode != "receiver")
+        {
+            Say(Localization.T("ip.receiver_only"));
+            return;
+        }
+
+        Say(Localization.T("ip.learning"));
+        Task.Run(() =>
+        {
+            var ip = NetScan.ExternalIp();
+            if (ip.Length == 0) return Localization.T("ip.learn_failed");
+
+            var result = StatusService.Current.ReportExternalIp(ip);
+            return result == "ok"
+                ? Localization.F("ip.sent_fmt", ip)
+                : Localization.F("ip.not_delivered_fmt", ip, result);
+        }).ContinueWith(task =>
+            Dispatcher.UIThread.Post(() => Say(task.IsFaulted
+                ? Localization.F("ip.error_fmt", task.Exception?.GetBaseException().Message ?? "")
+                : task.Result)));
+    }
+
+    private async void OnOpenPortClick(object? sender, RoutedEventArgs e)
+    {
+        var port = StatusService.Current.Config.Port;
+        FirewallStatusText.Text = Localization.F("firewall.opening_fmt", port);
+        var text = await Firewall.AllowPortAsync(port);
+        FirewallStatusText.Text = text;
+        Say(text);
+    }
+
+    private async void OnAllowProgramClick(object? sender, RoutedEventArgs e)
+    {
+        var exe = Environment.ProcessPath ?? Path.Combine(AppContext.BaseDirectory, "SiaAI-Status.exe");
+        FirewallStatusText.Text = Localization.T("firewall.allowing");
+        var text = await Firewall.AllowExeAsync(exe);
+        FirewallStatusText.Text = text;
+        Say(text);
+    }
+
+    private void OnUpdateClick(object? sender, RoutedEventArgs e)
+    {
+        Say(Localization.T("source.update_checking"));
+        UpdateService.Start(silent: false);
+    }
+
+    private void OnSettingsClick(object? sender, RoutedEventArgs e) => ShowSettings();
+
+    /// <summary>Отдельное немодальное окно настроек — как в SiaPLC-Flasher.</summary>
+    public void ShowSettings()
+    {
+        if (_settingsWindow is { IsVisible: true })
+        {
+            _settingsWindow.Activate();
+            return;
+        }
+
+        var window = new SettingsWindow(this);
+        _settingsWindow = window;
+        window.Closed += (_, _) =>
+        {
+            if (ReferenceEquals(_settingsWindow, window)) _settingsWindow = null;
+        };
+        window.Show();
+        window.Activate();
+    }
+
+    private void OnMinimizeClick(object? sender, RoutedEventArgs e) => WindowState = WindowState.Minimized;
+
+    private void OnMaximizeClick(object? sender, RoutedEventArgs e) => WindowChrome.ToggleMaximize(this);
+
+    private void OnCloseClick(object? sender, RoutedEventArgs e) => Close();
+
+    private void OnOpenSiteClick(object? sender, RoutedEventArgs e) => OpenUrl("https://siaplc.ru");
+    private void OnOpenAuthorClick(object? sender, RoutedEventArgs e) => OpenUrl("https://vk.ru/siaplc");
+
+    private static void OpenUrl(string url)
+    {
+        try { Process.Start(new ProcessStartInfo(url) { UseShellExecute = true }); }
+        catch { /* ссылка не критична для работы */ }
+    }
+
+    private void OnWindowClosing(object? sender, WindowClosingEventArgs e)
+    {
+        if (!_allowClose)
+        {
+            e.Cancel = true;
+            _settingsWindow?.Hide();
+            Hide();
+            ShowInTaskbar = false;
+            Say(Localization.T("tray.hidden_log"));
+            return;
+        }
+
+        _timer.Stop();
+        StatusService.Current.Changed -= OnServiceChanged;
+        ThemeManager.ThemeApplied -= OnThemeApplied;
+        Localization.LanguageChanged -= OnLanguageChanged;
+    }
+
+    public void AllowClose()
+    {
+        _allowClose = true;
+        _settingsWindow?.Close();
+    }
+
+    /// <summary>Один кадр статуса: только «Работает» / «Не работает» + тема, роли и журнал.</summary>
+    private void Refresh()
+    {
+        if (_loading) return;
+
+        var s = StatusService.Current.Snapshot();
+        var code = AgentStatus.Normalize(s.State);
+        var working = code == "working";
+        var title = AgentStatus.Label(code);
+        var color = AgentStatus.Color(code);
+        var holdPending = s.Mode == "source" && s.HoldPending;
+
+        if (_shownMode != s.Mode)
+        {
+            _shownMode = s.Mode;
+            Program.Log(Localization.T(s.Mode == "receiver" ? "log.role_receiver_fmt" : "log.role_source_fmt"));
+        }
+
+        StatusText.Text = title;
+        StatusText.Classes.Set("working", working);
+
+        SourcePanel.IsVisible = s.Mode == "source";
+        ReceiverPanel.IsVisible = s.Mode == "receiver";
+        ModeCaption.Text = Localization.T(s.Mode == "receiver" ? "mode.receiver_caption" : "mode.source_caption");
+        SourceChoice.Classes.Set("active", s.Mode == "source");
+        ReceiverChoice.Classes.Set("active", s.Mode == "receiver");
+        HeaderSubtitleText.Text = Localization.T(s.Mode == "receiver" ? "app.subtitle_receiver" : "app.subtitle_source");
+        var header = Localization.T("app.name") + " · "
+                     + Localization.T(s.Mode == "receiver" ? "role.receiver" : "role.source");
+        if (Title != header) Title = header;
+        FooterStateText.Text = Localization.T(s.Mode == "receiver" ? "footer.state_receiver" : "footer.state_source");
+
+        // Плашка — только при переходе в работу или при завершении хода, после таймера стабильности.
+        var toastKey = s.Mode + "|" + code;
+        if (_lastToastKey is null)
+        {
+            _lastToastKey = toastKey;
+        }
+        else if (_lastToastKey != toastKey)
+        {
+            if (AgentStatus.IsNotifyState(code))
+            {
+                if (!holdPending)
+                {
+                    _lastToastKey = toastKey;
+                    _toast.ShowStatus(title, "", color);
+                }
+            }
+            else
+            {
+                _lastToastKey = toastKey;
+            }
+        }
+
+        // Тестовое сообщение приёмник показывает дословно — отдельной карточкой и плашкой,
+        // независимо от того, что источник сейчас «Не работает».
+        var showTestMessage = s.Mode == "receiver" && !string.IsNullOrWhiteSpace(s.TestText);
+        TestMessageCard.IsVisible = showTestMessage;
+        if (showTestMessage)
+        {
+            TestMessageText.Text = s.TestText;
+            TestMessageMeta.Text = Localization.F("message.meta_fmt", s.FromMachine,
+                s.LastTest.ToString("HH:mm:ss"), title);
+        }
+
+        if (s.LastTest != DateTime.MinValue && s.LastTest != _lastTestSeen)
+        {
+            _lastTestSeen = s.LastTest;
+            if (s.Mode == "receiver")
+            {
+                var testText = string.IsNullOrWhiteSpace(s.TestText) ? title : s.TestText;
+                _toast.ShowStatus(testText,
+                    s.FromMachine + " · " + s.LastTest.ToString("HH:mm:ss"), color);
+                Say(Localization.F("log.received_fmt", s.FromMachine, testText));
+            }
+        }
+
+        if (_iconColor != color && App.ApplyStatusIcon is not null)
+        {
+            _iconColor = color;
+            App.ApplyStatusIcon(StatusIcon.Create(color));
+        }
+        App.ApplyStatusText?.Invoke(title);
+
+        LogBox.Text = Mask(string.Join(Environment.NewLine, _lines));
+    }
+
+    private void Say(string line)
+    {
+        var role = Localization.T(StatusService.Current.Config.Mode == "receiver" ? "log.role_receiver" : "log.role_source");
+        _lines.Insert(0, "[" + DateTime.Now.ToString("HH:mm:ss") + "] [" + role + "] " + line);
+        if (_lines.Count > 200) _lines.RemoveAt(_lines.Count - 1);
+        LogBox.Text = Mask(string.Join(Environment.NewLine, _lines));
+        Program.Log("[" + role + "] " + line);
+    }
+
+    private void OnClearLogClick(object? sender, RoutedEventArgs e)
+    {
+        _lines.Clear();
+        LogBox.Text = "";
+        Say(Localization.T("log.cleared"));
+    }
+}

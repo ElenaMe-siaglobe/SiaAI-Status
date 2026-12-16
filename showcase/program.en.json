@@ -1,0 +1,71 @@
+{
+  "schema": "sia.showcase/1",
+  "id": "SiaAI-Status",
+  "lang": "en",
+  "title": "SiaAI-Status — assistant status: work → home",
+  "summary": "A lightweight desktop app in two roles: at work it watches DeepSeek through the Harness activity plugin and sends the status, at home it displays it with sound and a toast. The screen shows only two words: Working or Not working. The look follows the SiaPLC-Flasher standard: three themes (LUMA-1, VECTRA-9, KIBER-7) and a separate settings window.",
+  "description": [
+    {
+      "title": "What it is",
+      "text": "SiaAI-Status works in two roles with the same code: on the work PC it is the source that watches DeepSeek through the DeepSeek Harness activity plugin, and at home it is the receiver that shows the status, plays a short sound and slides in a toast when the state changes. Working means a chat turn is open; once the turn is closed it shows Not working."
+    },
+    {
+      "title": "Only what matters",
+      "text": "The status card carries one large word: Working while DeepSeek is running a chat turn; Not working when the turn has stopped, DeepSeek is not running or the plugin does not answer. No assistant switch, legends or extra explanations remain on the card."
+    },
+    {
+      "title": "Stability timer",
+      "text": "Some models pause and may briefly say Done before continuing. The app starts a timer: a notification is sent only when the status has held for the configured time (3 seconds by default, slider 0–10 s). If it changes earlier, the timer resets and the notification is not sent."
+    },
+    {
+      "title": "Working over the network",
+      "text": "Source and receiver talk over a local HTTP API on port 48850. The peer address can be entered manually, discovered on a trusted network, or reported as an external IP by the receiver; there is a ping check and a firewall helper. Addresses and IPs are masked by default — the Show addresses switch is in the header."
+    }
+  ],
+  "features": [
+    {
+      "title": "Two roles, one program",
+      "text": "The same executable acts as the work source and the home receiver; the role is chosen from a centered horizontal selector."
+    },
+    {
+      "title": "DeepSeek watch",
+      "text": "The source takes its state from the DeepSeek Harness activity plugin: a turn is open means Working, a closed turn means Not working."
+    },
+    {
+      "title": "Only two words",
+      "text": "Working or Not working — large on the status card, in the tray and in the toast. No extra captions."
+    },
+    {
+      "title": "Smart 0–10 second timer",
+      "text": "A notification goes out only after the state has held for the chosen time; a state change resets the timer."
+    },
+    {
+      "title": "Sound and toast on purpose",
+      "text": "The receiver plays a sound and shows a toast when work starts and when the turn ends — still only as Working or Not working."
+    },
+    {
+      "title": "Addresses kept private",
+      "text": "Network addresses and IPs are masked by default; the Show addresses toggle reveals them for setup."
+    }
+  ],
+  "themes": [
+    {
+      "id": "source",
+      "title": "Source · Work",
+      "preview": "preview-source.webp",
+      "screen": "screen-source.png"
+    },
+    {
+      "id": "receiver",
+      "title": "Receiver · Home",
+      "preview": "preview-receiver.webp",
+      "screen": "screen-receiver.png"
+    },
+    {
+      "id": "settings",
+      "title": "Settings",
+      "preview": "preview-settings.webp",
+      "screen": "screen-settings.png"
+    }
+  ]
+}
