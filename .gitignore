@@ -66,3 +66,7 @@ screenshots/
 Thumbs.db
 Desktop.ini
 .DS_Store
+
+# Документация не отдаётся в GitHub.
+docs/
+**/docs/
