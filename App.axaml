@@ -6,5 +6,82 @@
   <Application.Styles>
     <FluentTheme />
     <StyleInclude Source="avares://Avalonia.Controls.ColorPicker/Themes/Fluent/Fluent.xaml"/>
+
+    <!-- Эталон SiaVolumeControl: собственный Slider вместо Fluent.
+         Дорожка — один ровный отрезок цвета slider_track без заливки до бегунка;
+         бегунок — акцентная фигура размера slider_thumb_size с рамкой цвета panel. -->
+    <Style Selector="Slider.aged">
+      <Setter Property="FocusAdorner" Value="{x:Null}"/>
+      <Setter Property="Template">
+        <ControlTemplate>
+          <Grid Background="Transparent">
+            <Border Name="TrackBg" Background="{DynamicResource FlSliderTrackBrush}"
+                    CornerRadius="{DynamicResource FlButtonRadius}"
+                    Height="{DynamicResource FlSliderTrackThick}" VerticalAlignment="Center"/>
+            <Track Name="PART_Track" Minimum="{TemplateBinding Minimum}" Maximum="{TemplateBinding Maximum}"
+                   Value="{TemplateBinding Value, Mode=TwoWay}" Orientation="{TemplateBinding Orientation}"
+                   IsDirectionReversed="{TemplateBinding IsDirectionReversed}" ClipToBounds="False">
+              <Track.DecreaseButton><RepeatButton Name="PART_DecreaseButton" Background="Transparent" BorderThickness="0" Focusable="False"/></Track.DecreaseButton>
+              <Track.Thumb>
+                <Thumb Name="PART_Thumb" Width="{DynamicResource FlSliderThumbSize}" Height="{DynamicResource FlSliderThumbSize}"
+                       Background="{DynamicResource FlAccentBrush}" BorderBrush="{DynamicResource FlPanelBrush}" BorderThickness="2"
+                       CornerRadius="{DynamicResource FlButtonRadius}">
+                  <Thumb.Template>
+                    <ControlTemplate>
+                      <Border Background="{DynamicResource FlAccentBrush}" BorderBrush="{DynamicResource FlPanelBrush}"
+                              BorderThickness="2" CornerRadius="{DynamicResource FlButtonRadius}"/>
+                    </ControlTemplate>
+                  </Thumb.Template>
+                </Thumb>
+              </Track.Thumb>
+              <Track.IncreaseButton><RepeatButton Name="PART_IncreaseButton" Background="Transparent" BorderThickness="0" Focusable="False"/></Track.IncreaseButton>
+            </Track>
+          </Grid>
+        </ControlTemplate>
+      </Setter>
+    </Style>
+    <Style Selector="Slider.aged[Orientation=Vertical]">
+      <Setter Property="Template">
+        <ControlTemplate>
+          <Grid Background="Transparent">
+            <Border Name="TrackBg" Background="{DynamicResource FlSliderTrackBrush}"
+                    CornerRadius="{DynamicResource FlButtonRadius}"
+                    Width="{DynamicResource FlSliderTrackThick}" HorizontalAlignment="Center" VerticalAlignment="Stretch"/>
+            <Line StartPoint="0,0" EndPoint="1,0" Stretch="Fill" VerticalAlignment="Center"
+                  Stroke="{DynamicResource FlMutedBrush}" StrokeThickness="2" StrokeDashArray="3,3" IsHitTestVisible="False" Opacity="0.55"/>
+            <Track Name="PART_Track" Minimum="{TemplateBinding Minimum}" Maximum="{TemplateBinding Maximum}"
+                   Value="{TemplateBinding Value, Mode=TwoWay}" Orientation="{TemplateBinding Orientation}"
+                   IsDirectionReversed="{TemplateBinding IsDirectionReversed}" ClipToBounds="False">
+              <Track.DecreaseButton><RepeatButton Name="PART_DecreaseButton" Background="Transparent" BorderThickness="0" Focusable="False"/></Track.DecreaseButton>
+              <Track.Thumb>
+                <Thumb Name="PART_Thumb" Width="{DynamicResource FlSliderThumbSize}" Height="{DynamicResource FlSliderThumbSize}"
+                       Background="{DynamicResource FlAccentBrush}" BorderBrush="{DynamicResource FlPanelBrush}" BorderThickness="2"
+                       CornerRadius="{DynamicResource FlButtonRadius}">
+                  <Thumb.Template>
+                    <ControlTemplate>
+                      <Border Background="{DynamicResource FlAccentBrush}" BorderBrush="{DynamicResource FlPanelBrush}"
+                              BorderThickness="2" CornerRadius="{DynamicResource FlButtonRadius}"/>
+                    </ControlTemplate>
+                  </Thumb.Template>
+                </Thumb>
+              </Track.Thumb>
+              <Track.IncreaseButton><RepeatButton Name="PART_IncreaseButton" Background="Transparent" BorderThickness="0" Focusable="False"/></Track.IncreaseButton>
+            </Track>
+          </Grid>
+        </ControlTemplate>
+      </Setter>
+    </Style>
+    <Style Selector="Slider.aged RepeatButton">
+      <Setter Property="Background" Value="Transparent"/>
+      <Setter Property="BorderBrush" Value="Transparent"/>
+      <Setter Property="BorderThickness" Value="0"/>
+      <Setter Property="Focusable" Value="False"/>
+      <Setter Property="FocusAdorner" Value="{x:Null}"/>
+      <Setter Property="Template">
+        <ControlTemplate>
+          <Border Background="Transparent"/>
+        </ControlTemplate>
+      </Setter>
+    </Style>
   </Application.Styles>
 </Application>

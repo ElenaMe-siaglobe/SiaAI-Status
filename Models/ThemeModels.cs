@@ -27,9 +27,16 @@ public sealed class ThemePalette
     public string Warn { get; init; } = "";
     public string Alarm { get; init; } = "";
     public string AlarmSoft { get; init; } = "";
+    public string ChannelLocalBg { get; init; } = "";
+    public string ChannelLocalFg { get; init; } = "";
+    public string ChannelPaidBg { get; init; } = "";
+    public string ChannelPaidFg { get; init; } = "";
+    public string ChannelIdleBg { get; init; } = "";
+    public string ChannelIdleFg { get; init; } = "";
     public string Header { get; init; } = "";
     public string HeaderText { get; init; } = "";
     public string InputBg { get; init; } = "";
+    public string SliderTrack { get; init; } = "";
     public string Selection { get; init; } = "";
     public string GridLine { get; init; } = "";
     public string PrimaryBg { get; init; } = "";
@@ -45,6 +52,8 @@ public sealed class ThemePalette
     public string UiFont { get; init; } = "Segoe UI";
     public double CardRadius { get; init; } = 12;
     public double ButtonRadius { get; init; } = 10;
+    public double SliderTrackThickness { get; init; } = 14;
+    public double SliderThumbSize { get; init; } = 26;
     public double CardBorderThickness { get; init; } = 2;
     public double GridStep { get; init; } = 24;
     public bool IsHud { get; init; }

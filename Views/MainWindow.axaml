@@ -169,12 +169,12 @@
       <Setter Property="Foreground" Value="{DynamicResource FlAccentBrush}"/>
     </Style>
     <Style Selector="Button.sysBtn">
-      <Setter Property="Width" Value="42"/>
-      <Setter Property="Height" Value="32"/>
+      <Setter Property="Width" Value="46"/>
+      <Setter Property="Height" Value="64"/>
       <Setter Property="Background" Value="Transparent"/>
       <Setter Property="BorderThickness" Value="0"/>
       <Setter Property="Padding" Value="0"/>
-      <Setter Property="CornerRadius" Value="{DynamicResource FlButtonRadius}"/>
+      <Setter Property="CornerRadius" Value="0"/>
       <Setter Property="Cursor" Value="Hand"/>
       <Setter Property="VerticalAlignment" Value="Center"/>
     </Style>
@@ -270,7 +270,7 @@
     <Border x:Name="HeaderBar" Grid.Row="0" Height="64"
             Background="{DynamicResource FlHeaderBrush}"
             BorderBrush="{DynamicResource FlLineBrush}" BorderThickness="0,0,0,1">
-      <Grid ColumnDefinitions="*,Auto,*" Margin="6,0,6,0">
+      <Grid ColumnDefinitions="*,Auto,*" Margin="6,0,0,0">
         <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="10" Margin="8,0,0,0" VerticalAlignment="Center">
           <controls:LogoMark Width="28" Height="28"
                              Plate="{DynamicResource FlAccentBrush}"
@@ -286,8 +286,6 @@
                   BorderBrush="{DynamicResource FlLineBrush}" BorderThickness="1"
                   CornerRadius="{DynamicResource FlButtonRadius}" Padding="6,2" VerticalAlignment="Center">
             <StackPanel Orientation="Horizontal" Spacing="3" VerticalAlignment="Center">
-              <TextBlock Text="&#xE774;" FontFamily="Segoe MDL2 Assets" FontSize="14"
-                         Foreground="{DynamicResource FlHeaderTextBrush}" VerticalAlignment="Center" Margin="3,0,2,0"/>
               <Button x:Name="LangRuButton" Classes="headerLang" Content="RU" Tag="ru" Click="OnLanguageClick" loc:Loc.Tip="lang.ru"/>
               <Button x:Name="LangEnButton" Classes="headerLang" Content="EN" Tag="en" Click="OnLanguageClick" loc:Loc.Tip="lang.en"/>
               <Button x:Name="LangZhButton" Classes="headerLang" Content="ZH" Tag="zh" Click="OnLanguageClick" loc:Loc.Tip="lang.zh"/>
@@ -299,23 +297,39 @@
           <Button x:Name="ThemeKiberButton" Classes="headerTab" Tag="kiber-7" Click="OnThemeClick" loc:Loc.Tip="theme.kiber_tip"/>
         </StackPanel>
 
-        <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="4" VerticalAlignment="Center" HorizontalAlignment="Right">
-          <Button x:Name="HideIpButton" Classes="headerTab" Click="OnHideIpClick" VerticalAlignment="Center"/>
+        <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="0" VerticalAlignment="Center" HorizontalAlignment="Right">
+          <Button x:Name="HideIpButton" Classes="headerIcon" Click="OnHideIpClick" VerticalAlignment="Center">
+            <Viewbox Width="24" Height="24"><Canvas Width="24" Height="24">
+              <Path Data="M3 3l18 18 M10.6 5.2A10.8 10.8 0 0 1 12 5c4.4 0 8 3.3 10 7-0.9 1.6-2.2 3.2-3.8 4.4 M6.3 6.3C4.2 7.8 2.8 10 2 12c2 3.7 5.6 7 10 7 1.5 0 3-.4 4.3-1 M9.9 9.9a3 3 0 0 0 4.2 4.2"
+                    Stroke="{DynamicResource FlHeaderTextBrush}" StrokeThickness="1.75" StrokeLineCap="Round" StrokeJoin="Round" Fill="Transparent"/>
+            </Canvas></Viewbox>
+          </Button>
           <Button Classes="headerIcon" Click="OnUpdateClick" loc:Loc.Tip="header.update_tip" VerticalAlignment="Center">
-            <TextBlock Text="&#xE72C;"/>
+            <Viewbox Width="24" Height="24"><Canvas Width="24" Height="24">
+              <Path Data="M21 12a9 9 0 1 1-2.64-6.36L21 8 M21 3v5h-5" Stroke="{DynamicResource FlHeaderTextBrush}"
+                    StrokeThickness="1.75" StrokeLineCap="Round" StrokeJoin="Round" Fill="Transparent"/>
+            </Canvas></Viewbox>
           </Button>
-          <Button Classes="headerIcon" Click="OnSettingsClick" loc:Loc.Tip="header.settings_tip" VerticalAlignment="Center">
-            <TextBlock Text="&#xE713;"/>
+          <Button Classes="headerIcon" Click="OnSettingsClick" loc:Loc.Tip="header.settings_tip" VerticalAlignment="Center" Margin="0,0,10,0">
+            <Viewbox Width="24" Height="24"><Canvas Width="24" Height="24">
+              <Path Data="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6z"
+                    Stroke="{DynamicResource FlHeaderTextBrush}" StrokeThickness="1.75" StrokeLineCap="Round" StrokeJoin="Round" Fill="Transparent"/>
+            </Canvas></Viewbox>
           </Button>
-          <Border Width="1" Height="24" Background="{DynamicResource FlLineBrush}" Margin="4,0" VerticalAlignment="Center"/>
           <Button Classes="sysBtn" Click="OnMinimizeClick" loc:Loc.Tip="window.minimize">
-            <TextBlock Text="—"/>
+            <Viewbox Width="17" Height="17"><Canvas Width="24" Height="24">
+              <Path Data="M5 18h14" Stroke="{DynamicResource FlHeaderTextBrush}" StrokeThickness="1.75" StrokeLineCap="Round" StrokeJoin="Round" Fill="Transparent"/>
+            </Canvas></Viewbox>
           </Button>
           <Button Classes="sysBtn" Click="OnMaximizeClick" loc:Loc.Tip="window.maximize">
-            <TextBlock x:Name="MaximizeGlyph" Text="□"/>
+            <Viewbox Width="17" Height="17"><Canvas Width="24" Height="24">
+              <Path x:Name="MaximizeGlyph" Data="M5 5h14v14H5z" Stroke="{DynamicResource FlHeaderTextBrush}" StrokeThickness="1.75" StrokeLineCap="Round" StrokeJoin="Round" Fill="Transparent"/>
+            </Canvas></Viewbox>
           </Button>
           <Button Classes="sysBtn close" Click="OnCloseClick" loc:Loc.Tip="window.close">
-            <TextBlock Text="✕"/>
+            <Viewbox Width="20" Height="20"><Canvas Width="24" Height="24">
+              <Path Data="M6 6l12 12 M18 6L6 18" Stroke="{DynamicResource FlHeaderTextBrush}" StrokeThickness="1.75" StrokeLineCap="Round" StrokeJoin="Round" Fill="Transparent"/>
+            </Canvas></Viewbox>
           </Button>
         </StackPanel>
       </Grid>
@@ -339,6 +353,19 @@
                                 Accent="{DynamicResource FlAccentBrush}">
               <Grid Margin="18,14,18,16">
                 <TextBlock x:Name="StatusText" Classes="status"/>
+                <Border x:Name="ChannelBadge" HorizontalAlignment="Right" VerticalAlignment="Center"
+                        Background="{DynamicResource FlChannelIdleBgBrush}"
+                        BorderBrush="{DynamicResource FlLineBrush}" BorderThickness="1"
+                        CornerRadius="{DynamicResource FlButtonRadius}" Padding="14,8" MaxWidth="420">
+                  <StackPanel Spacing="1">
+                    <TextBlock x:Name="ChannelBadgeProgram" FontSize="20" FontWeight="Black"
+                               TextWrapping="NoWrap"
+                               Foreground="{DynamicResource FlChannelIdleFgBrush}"/>
+                    <TextBlock x:Name="ChannelBadgeModel" FontSize="17" FontWeight="Bold"
+                               TextWrapping="NoWrap"
+                               Foreground="{DynamicResource FlChannelIdleFgBrush}"/>
+                  </StackPanel>
+                </Border>
               </Grid>
             </controls:ThemeCard>
 

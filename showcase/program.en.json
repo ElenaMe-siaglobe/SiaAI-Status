@@ -3,7 +3,7 @@
   "id": "SiaAI-Status",
   "lang": "en",
   "title": "SiaAI-Status — assistant status: work → home",
-  "summary": "A lightweight desktop app in two roles: at work it watches DeepSeek through the Harness activity plugin and sends the status, at home it displays it with sound and a toast. The screen shows only two words: Working or Not working. The look follows the SiaPLC-Flasher standard: three themes (LUMA-1, VECTRA-9, KIBER-7) and a separate settings window.",
+  "summary": "A lightweight desktop app in two roles: at work it watches DeepSeek Harness through its activity plugin and sends the status, at home it displays it with sound and a toast. The screen shows a large Working or Not working state plus a two-line badge: the first line is the program name (DeepSeek Harness), the second is the model (deepseek-v4.1-flash). Badge colour only indicates the channel type. The look follows the SiaPLC-Flasher standard: three themes (LUMA-1, VECTRA-9, KIBER-7) and a separate settings window.",
   "description": [
     {
       "title": "What it is",
@@ -11,7 +11,7 @@
     },
     {
       "title": "Only what matters",
-      "text": "The status card carries one large word: Working while DeepSeek is running a chat turn; Not working when the turn has stopped, DeepSeek is not running or the plugin does not answer. No assistant switch, legends or extra explanations remain on the card."
+      "text": "The status card shows a large Working while DeepSeek Harness is running a chat turn; Not working when the turn has stopped, the program is not running or the plugin does not answer. On the right is the active program and model badge. The program name comes from the activity source, not from the provider: the opencode-go gateway is a model provider, not the working OpenCode program. Badge colour only indicates the channel type: emerald local/free, orange paid, grey no signal."
     },
     {
       "title": "Stability timer",
@@ -19,7 +19,7 @@
     },
     {
       "title": "Working over the network",
-      "text": "Source and receiver talk over a local HTTP API on port 48850. The peer address can be entered manually, discovered on a trusted network, or reported as an external IP by the receiver; there is a ping check and a firewall helper. Addresses and IPs are masked by default — the Show addresses switch is in the header."
+      "text": "Source and receiver talk over a local HTTP API on port 48850. The peer address can be entered manually, discovered on a trusted network, or reported as an external IP by the receiver; there is a ping check and a firewall helper. Addresses and IPs are masked by default — the Show addresses switch is in the header. In Settings, local paths to the config and journal plus the API address are also masked with dots while Hide addresses and names is on."
     }
   ],
   "features": [
@@ -32,8 +32,8 @@
       "text": "The source takes its state from the DeepSeek Harness activity plugin: a turn is open means Working, a closed turn means Not working."
     },
     {
-      "title": "Only two words",
-      "text": "Working or Not working — large on the status card, in the tray and in the toast. No extra captions."
+      "title": "Status and program at a glance",
+      "text": "Working or Not working stays large on the card, in the tray and in the toast; the two-line badge next to it shows the program name DeepSeek Harness on top and the model below. Colour hints at the channel type without replacing the program name."
     },
     {
       "title": "Smart 0–10 second timer",
@@ -44,8 +44,8 @@
       "text": "The receiver plays a sound and shows a toast when work starts and when the turn ends — still only as Working or Not working."
     },
     {
-      "title": "Addresses kept private",
-      "text": "Network addresses and IPs are masked by default; the Show addresses toggle reveals them for setup."
+      "title": "Addresses and paths kept private",
+      "text": "Network addresses, IPs and local paths in Settings are masked with asterisks or dots by default; the Show addresses toggle reveals them."
     }
   ],
   "themes": [

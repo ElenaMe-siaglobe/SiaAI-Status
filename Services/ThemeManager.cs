@@ -38,6 +38,7 @@ public static class ThemeManager
         r["FlBgBrush"] = Brush(palette.Bg);
         r["FlPanelBrush"] = Brush(palette.Panel);
         r["FlPanelAltBrush"] = Brush(palette.PanelAlt);
+        r["FlSliderTrackBrush"] = Brush(palette.SliderTrack);
         r["FlLineBrush"] = Brush(palette.Line);
         r["FlLineStrongBrush"] = Brush(palette.LineStrong);
         r["FlTextBrush"] = Brush(palette.Text);
@@ -52,6 +53,12 @@ public static class ThemeManager
         r["FlWarnBrush"] = Brush(palette.Warn);
         r["FlAlarmBrush"] = Brush(palette.Alarm);
         r["FlAlarmSoftBrush"] = Brush(palette.AlarmSoft);
+        r["FlChannelLocalBgBrush"] = Brush(palette.ChannelLocalBg);
+        r["FlChannelLocalFgBrush"] = Brush(palette.ChannelLocalFg);
+        r["FlChannelPaidBgBrush"] = Brush(palette.ChannelPaidBg);
+        r["FlChannelPaidFgBrush"] = Brush(palette.ChannelPaidFg);
+        r["FlChannelIdleBgBrush"] = Brush(palette.ChannelIdleBg);
+        r["FlChannelIdleFgBrush"] = Brush(palette.ChannelIdleFg);
         r["FlHeaderBrush"] = Brush(palette.Header);
         r["FlHeaderTextBrush"] = Brush(palette.HeaderText);
         r["FlInputBgBrush"] = Brush(palette.InputBg);
@@ -73,6 +80,8 @@ public static class ThemeManager
         r["FlUiFont"] = new FontFamily(palette.UiFont);
         r["FlCardRadius"] = new CornerRadius(palette.CardRadius);
         r["FlButtonRadius"] = new CornerRadius(palette.ButtonRadius);
+        r["FlSliderTrackThick"] = palette.SliderTrackThickness;
+        r["FlSliderThumbSize"] = palette.SliderThumbSize;
         r["FlCardBorderThickness"] = palette.CardBorderThickness;
         r["FlHudMode"] = palette.IsHud;
 

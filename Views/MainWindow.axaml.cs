@@ -107,7 +107,8 @@ public partial class MainWindow : Window
     {
         if (e.Property == WindowStateProperty)
         {
-            MaximizeGlyph.Text = WindowState == WindowState.Maximized ? "❐" : "□";
+        MaximizeGlyph.Data = StreamGeometry.Parse(
+            WindowState == WindowState.Maximized ? "M9 9h10v10H9z M5 15V5h10" : "M5 5h14v14H5z");
         }
     }
 
@@ -215,12 +216,12 @@ public partial class MainWindow : Window
         UpdateHideIpButton();
         ApplySecrets();
         Refresh();
+        _settingsWindow?.RefreshSensitiveValues();
     }
 
     private void UpdateHideIpButton()
     {
         var hidden = StatusService.Current.Config.HideIp;
-        HideIpButton.Content = Localization.T(hidden ? "header.hide_ip_on" : "header.hide_ip_off");
         ToolTip.SetTip(HideIpButton, Localization.T(hidden ? "header.hide_ip_tip_on" : "header.hide_ip_tip_off"));
     }
 
@@ -242,6 +243,13 @@ public partial class MainWindow : Window
     {
         if (!StatusService.Current.Config.HideIp || string.IsNullOrEmpty(text)) return text;
         return SecretIp.Replace(SecretUrl.Replace(text, "********"), "********");
+    }
+
+    private void ShowToast(string title, string detail, string accent)
+    {
+        var s = StatusService.Current.Snapshot();
+        var badge = AgentChannel.Badge(s.State, s.Provider, s.Model, s.ProgramId, s.ProgramLabel);
+        _toast.ShowStatus(title, detail, accent, badge.Program, badge.Model, badge.Background, badge.Foreground, badge.Hint);
     }
 
     private void OnSendNowClick(object? sender, RoutedEventArgs e)
@@ -283,14 +291,14 @@ public partial class MainWindow : Window
                     var who = note.Length > 3 ? Localization.F("source.accepted_fmt", note[3..]) : "";
                     var text = Localization.F("source.send_ok_fmt", stamp, who);
                     SetResult(text, ok: true);
-                    _toast.ShowStatus(Localization.T("toast.send_ok_title"), text, "#22C55E");
+                    ShowToast(Localization.T("toast.send_ok_title"), text, "#22C55E");
                     Say(text);
                 }
                 else
                 {
                     var text = Localization.F("source.not_sent_fmt", stamp, note);
                     SetResult(text, error: true);
-                    _toast.ShowStatus(Localization.T("toast.send_fail_title"), text, "#EF4444");
+                    ShowToast(Localization.T("toast.send_fail_title"), text, "#EF4444");
                     Say(text);
                 }
             }));
@@ -439,6 +447,7 @@ public partial class MainWindow : Window
         var title = AgentStatus.Label(code);
         var color = AgentStatus.Color(code);
         var holdPending = s.Mode == "source" && s.HoldPending;
+        var badge = AgentChannel.Badge(code, s.Provider, s.Model, s.ProgramId, s.ProgramLabel);
 
         if (_shownMode != s.Mode)
         {
@@ -448,6 +457,15 @@ public partial class MainWindow : Window
 
         StatusText.Text = title;
         StatusText.Classes.Set("working", working);
+        ChannelBadgeProgram.Text = badge.Program;
+        ChannelBadgeModel.Text = badge.Model;
+        ChannelBadgeModel.IsVisible = badge.Model.Length > 0;
+        ChannelBadge.Background = new SolidColorBrush(Color.Parse(badge.Background));
+        ChannelBadge.BorderBrush = new SolidColorBrush(Color.Parse(badge.Foreground));
+        var badgeForeground = new SolidColorBrush(Color.Parse(badge.Foreground));
+        ChannelBadgeProgram.Foreground = badgeForeground;
+        ChannelBadgeModel.Foreground = badgeForeground;
+        ToolTip.SetTip(ChannelBadge, badge.Hint);
 
         SourcePanel.IsVisible = s.Mode == "source";
         ReceiverPanel.IsVisible = s.Mode == "receiver";
@@ -473,7 +491,7 @@ public partial class MainWindow : Window
                 if (!holdPending)
                 {
                     _lastToastKey = toastKey;
-                    _toast.ShowStatus(title, "", color);
+                    ShowToast(title, "", color);
                 }
             }
             else
@@ -499,7 +517,7 @@ public partial class MainWindow : Window
             if (s.Mode == "receiver")
             {
                 var testText = string.IsNullOrWhiteSpace(s.TestText) ? title : s.TestText;
-                _toast.ShowStatus(testText,
+                ShowToast(testText,
                     s.FromMachine + " · " + s.LastTest.ToString("HH:mm:ss"), color);
                 Say(Localization.F("log.received_fmt", s.FromMachine, testText));
             }

@@ -150,9 +150,16 @@ public sealed class ThemeCatalog
             Warn = RequireColor(colors.Warn, "colors.warn", fileName),
             Alarm = RequireColor(colors.Alarm, "colors.alarm", fileName),
             AlarmSoft = RequireColor(colors.AlarmSoft, "colors.alarm_soft", fileName),
+            ChannelLocalBg = RequireColor(colors.ChannelLocalBg, "colors.channel_local_bg", fileName),
+            ChannelLocalFg = RequireColor(colors.ChannelLocalFg, "colors.channel_local_fg", fileName),
+            ChannelPaidBg = RequireColor(colors.ChannelPaidBg, "colors.channel_paid_bg", fileName),
+            ChannelPaidFg = RequireColor(colors.ChannelPaidFg, "colors.channel_paid_fg", fileName),
+            ChannelIdleBg = RequireColor(colors.ChannelIdleBg, "colors.channel_idle_bg", fileName),
+            ChannelIdleFg = RequireColor(colors.ChannelIdleFg, "colors.channel_idle_fg", fileName),
             Header = RequireColor(colors.Header, "colors.header", fileName),
             HeaderText = RequireColor(colors.HeaderText, "colors.header_text", fileName),
             InputBg = RequireColor(colors.InputBg, "colors.input_bg", fileName),
+            SliderTrack = RequireColor(colors.SliderTrack, "colors.slider_track", fileName),
             Selection = RequireColor(colors.Selection, "colors.selection", fileName),
             GridLine = RequireColor(colors.GridLine, "colors.grid_line", fileName),
             PrimaryBg = RequireColor(colors.PrimaryBg, "colors.primary_bg", fileName),
@@ -168,8 +175,11 @@ public sealed class ThemeCatalog
             ProgressGradientEnd = RequireColor(progress.GradientEnd, "progress.gradient_end", fileName),
             Monospace = RequireText(fonts.Monospace, "fonts.monospace", fileName),
             UiFont = RequireText(fonts.Ui, "fonts.ui", fileName),
-            CardRadius = RequirePositive(geometry.CardRadius, "geometry.card_radius", fileName),
-            ButtonRadius = RequirePositive(geometry.ButtonRadius, "geometry.button_radius", fileName),
+            // 0 — допустимый радиус: VECTRA-9 по стандарту строго прямоугольная (карточки, кнопки, бегунки).
+            CardRadius = RequireNonNegative(geometry.CardRadius, "geometry.card_radius", fileName),
+            ButtonRadius = RequireNonNegative(geometry.ButtonRadius, "geometry.button_radius", fileName),
+            SliderTrackThickness = RequirePositive(geometry.SliderTrackThickness, "geometry.slider_track_thickness", fileName),
+            SliderThumbSize = RequirePositive(geometry.SliderThumbSize, "geometry.slider_thumb_size", fileName),
             CardBorderThickness = RequireNonNegative(geometry.CardBorderThickness, "geometry.card_border_thickness", fileName),
             GridStep = RequirePositive(geometry.GridStep, "geometry.grid_step", fileName),
             LabelsByLanguage = labelsByLanguage,
@@ -214,9 +224,16 @@ public sealed class ThemeCatalog
         Warn = "#9A6700",
         Alarm = "#B42318",
         AlarmSoft = "#FDECEA",
+        ChannelLocalBg = "#10B981",
+        ChannelLocalFg = "#043D31",
+        ChannelPaidBg = "#FF9F1C",
+        ChannelPaidFg = "#3B1700",
+        ChannelIdleBg = "#DCE5F0",
+        ChannelIdleFg = "#42546B",
         Header = "#FFFFFF",
         HeaderText = "#1A1A1A",
         InputBg = "#F5F5F5",
+        SliderTrack = "#EFEFEF",
         Selection = "#552563EB",
         GridLine = "#E8E8E8",
         PrimaryBg = "#2563EB",
@@ -232,6 +249,8 @@ public sealed class ThemeCatalog
         UiFont = "Segoe UI",
         CardRadius = 12,
         ButtonRadius = 10,
+        SliderTrackThickness = 14,
+        SliderThumbSize = 26,
         CardBorderThickness = 2,
         GridStep = 24,
         LabelsByLanguage = new Dictionary<string, ThemeLabels>(StringComparer.OrdinalIgnoreCase),
@@ -318,9 +337,16 @@ public sealed class ThemeCatalog
         public string? Warn { get; set; }
         public string? Alarm { get; set; }
         public string? AlarmSoft { get; set; }
+        public string? ChannelLocalBg { get; set; }
+        public string? ChannelLocalFg { get; set; }
+        public string? ChannelPaidBg { get; set; }
+        public string? ChannelPaidFg { get; set; }
+        public string? ChannelIdleBg { get; set; }
+        public string? ChannelIdleFg { get; set; }
         public string? Header { get; set; }
         public string? HeaderText { get; set; }
         public string? InputBg { get; set; }
+        public string? SliderTrack { get; set; }
         public string? Selection { get; set; }
         public string? GridLine { get; set; }
         public string? PrimaryBg { get; set; }
@@ -342,6 +368,8 @@ public sealed class ThemeCatalog
     {
         public double CardRadius { get; set; } = 12;
         public double ButtonRadius { get; set; } = 10;
+        public double SliderTrackThickness { get; set; } = 14;
+        public double SliderThumbSize { get; set; } = 26;
         public double CardBorderThickness { get; set; } = 2;
         public double GridStep { get; set; } = 24;
     }

@@ -509,6 +509,7 @@ public static class ApiServer
     {
         var s = StatusService.Current.Snapshot();
         var cfg = StatusService.Current.Config;
+        var channelKind = AgentChannel.Kind(s.State, s.Provider, s.Model).ToString().ToLowerInvariant();
 
         return "{"
                + "\"ok\":true,"
@@ -539,9 +540,15 @@ public static class ApiServer
                + "\"hold_remain_sec\":" + s.HoldRemainSec + ","
                + "\"settled_state\":\"" + Esc(s.SettledState) + "\","
                + "\"sound\":" + (cfg.Sound ? "true" : "false") + ","
-               + "\"agent\":\"deepseek\","
-               + "\"agent_label\":\"DeepSeek\","
-               + "\"watch\":\"deepseek\","
+                + "\"agent\":\"deepseek\","
+                + "\"agent_label\":\"DeepSeek Harness\","
+                + "\"watch\":\"deepseek\","
+                + "\"program\":\"" + Esc(s.ProgramId) + "\","
+                + "\"program_label\":\"" + Esc(s.ProgramLabel) + "\","
+                + "\"provider\":\"" + Esc(s.Provider) + "\","
+                + "\"model\":\"" + Esc(s.Model) + "\","
+                + "\"channel_kind\":\"" + channelKind + "\","
+                + "\"channel_label\":\"" + Esc(AgentChannel.Label(s.Provider, s.Model, s.ProgramId, s.ProgramLabel)) + "\","
                + "\"port\":" + cfg.Port
                + "}";
     }
@@ -555,7 +562,7 @@ public static class ApiServer
                + "\"port\":" + cfg.Port + ","
                + "\"mode\":\"" + Esc(cfg.Mode) + "\","
                + "\"watch\":\"deepseek\","
-               + "\"agent_label\":\"DeepSeek\","
+               + "\"agent_label\":\"DeepSeek Harness\","
                + "\"receiver_url\":\"" + Esc(cfg.ReceiverUrl) + "\","
                + "\"source_url\":\"" + Esc(cfg.SourceUrl) + "\","
                + "\"trusted_network\":\"" + Esc(cfg.TrustedNetwork) + "\","
@@ -585,17 +592,23 @@ public static class ApiServer
         var activity = DshActivityProbe.Read(cfg.DeepSeekActivityUrl);
         var state = DeepSeekProbe.Evaluate(activity, deepSeekProcesses, out var note);
         var code = AgentStatus.Code(state);
+        var programId = activity.Ok ? AgentChannel.DeepSeekHarnessId : "";
+        var programLabel = activity.Ok ? AgentChannel.DeepSeekHarnessLabel : "";
 
         return "{"
                + "\"ok\":true,"
                + "\"watch\":\"deepseek\","
                + "\"agents\":["
-               + "{\"id\":\"deepseek\",\"label\":\"DeepSeek\",\"processes\":" + deepSeekProcesses
+               + "{\"id\":\"deepseek\",\"label\":\"DeepSeek Harness\",\"processes\":" + deepSeekProcesses
                + ",\"running\":" + (deepSeekProcesses > 0 ? "true" : "false")
                + ",\"working\":" + (code == "working" ? "true" : "false")
                + ",\"status\":\"" + Esc(AgentStatus.Label(code)) + "\""
                + ",\"state\":\"" + code + "\""
                + ",\"note\":\"" + Esc(note) + "\""
+               + ",\"provider\":\"" + Esc(activity.Provider) + "\""
+               + ",\"model\":\"" + Esc(activity.Model) + "\""
+               + ",\"program\":\"" + Esc(programId) + "\""
+               + ",\"program_label\":\"" + Esc(programLabel) + "\""
                + ",\"activity\":{"
                + "\"ok\":" + (activity.Ok ? "true" : "false")
                + ",\"busy\":" + (activity.Busy ? "true" : "false")

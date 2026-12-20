@@ -101,9 +101,16 @@ public static class DeepSeekProbe
     }
 
     /// Свежий опрос плагина активности.
-    public static AgentState Read(string? activityUrl, out string note)
+    public static AgentState Read(string? activityUrl, out string note, out string provider, out string model,
+        out string programId, out string programLabel)
     {
         var activity = DshActivityProbe.Read(activityUrl);
+        provider = activity.Provider;
+        model = activity.Model;
+        // Источник сигнала — плагин DeepSeek Harness. Провайдер модели (например, opencode-go)
+        // не является названием работающей программы и здесь для этого не используется.
+        programId = activity.Ok ? AgentChannel.DeepSeekHarnessId : "";
+        programLabel = activity.Ok ? AgentChannel.DeepSeekHarnessLabel : "";
         var state = Evaluate(activity, ProcessCount(), out note);
         if (state == AgentState.Error) Report(note);
         return state;

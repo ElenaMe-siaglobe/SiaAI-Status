@@ -15,22 +15,25 @@ namespace SiaAIStatus.Views;
 /// карточки «Общее», «Оформление», «Трей и окно», «О программе» без вкладок.</summary>
 public partial class SettingsWindow : Window
 {
+    private const string MaskedValue = "••••••••••••";
+    private const double TitleBarHeight = 56;
     private readonly MainWindow _owner;
+    private readonly string _apiAddress;
+    private readonly double _heightAtScaleOne;
     private bool _loading = true;
 
     public SettingsWindow(MainWindow owner)
     {
         InitializeComponent();
-        WindowChrome.ApplyWorkAreaFit(this, 940, 880, 760, 620);
+        WindowChrome.ApplyWorkAreaFit(this, 940, 760, 760, 600);
+        _heightAtScaleOne = Height;
         WindowChrome.AttachDrag(this, TitleBar);
         _owner = owner;
 
         var cfg = StatusService.Current.Config;
         UpdateStatusText.Text = Localization.T("settings.update_note");
         ThemeText.Text = ThemeManager.Current.DisplayName;
-        ApiText.Text = "http://127.0.0.1:" + cfg.Port + "/api/state";
-        ConfigPathText.Text = AppConfig.PathFile;
-        LogPathText.Text = Path.Combine(AppContext.BaseDirectory, "SiaAI-Status.log");
+        _apiAddress = "http://127.0.0.1:" + cfg.Port + "/api/state";
         AboutVersionText.Text = "v" + AppInfo.Version;
 
         FontSlider.Value = cfg.FontSize;
@@ -39,6 +42,7 @@ public partial class SettingsWindow : Window
         OpenMaximizedCheck.IsChecked = cfg.OpenMaximized;
         HideIpCheck.IsChecked = cfg.HideIp;
         UpdateLabels();
+        RefreshSensitiveValues();
 
         FontSlider.ValueChanged += (_, _) => OnScaleChanged();
         ZoomSlider.ValueChanged += (_, _) => OnScaleChanged();
@@ -55,6 +59,7 @@ public partial class SettingsWindow : Window
         };
         Opened += (_, _) => { Loc.Apply(this); ApplyScale(); };
         _loading = false;
+        ApplyScale();
     }
 
     private void OnLanguageChanged() => Avalonia.Threading.Dispatcher.UIThread.Post(() =>
@@ -81,6 +86,30 @@ public partial class SettingsWindow : Window
         SettingsScaleHost.LayoutTransform = Math.Abs(scale - 1.0) < 0.001
             ? null
             : new ScaleTransform(scale, scale);
+
+        // UI scale меняет только содержимое ниже заголовка. Высоту окна ведём за ним:
+        // при 80% не остаётся вытянутого пустого низа, а на 100–140% форма не вылезает за экран.
+        if (WindowState == WindowState.Normal)
+        {
+            var contentAtScaleOne = Math.Max(0, _heightAtScaleOne - TitleBarHeight);
+            var desired = TitleBarHeight + contentAtScaleOne * scale;
+            var max = Math.Max(MinHeight, WindowChrome.WorkAreaHeightLimit(this));
+            var target = Math.Clamp(desired, MinHeight, max);
+            var oldHeight = Height;
+            if (Math.Abs(target - oldHeight) > 0.5)
+            {
+                Height = target;
+                // Окно уже на экране (двигаем слайдер): сохраняем вертикальный центр,
+                // чтобы при увеличении масштаба низ не уползал вниз за рабочую область.
+                if (IsVisible)
+                {
+                    var screen = Screens.ScreenFromWindow(this) ?? Screens.Primary ?? Screens.All.FirstOrDefault();
+                    var scaling = screen?.Scaling is > 0 ? screen.Scaling : 1.0;
+                    var shift = (int)Math.Round((target - oldHeight) * scaling / 2.0);
+                    Position = new PixelPoint(Position.X, Position.Y - shift);
+                }
+            }
+        }
     }
 
     private void UpdateLabels()
@@ -88,7 +117,6 @@ public partial class SettingsWindow : Window
         var cfg = StatusService.Current.Config;
         FontValueText.Text = Localization.F("settings.px_fmt", cfg.FontSize);
         ZoomValueText.Text = Localization.F("settings.percent_fmt", Math.Round(cfg.Zoom * 100));
-        ScaleValueText.Text = Localization.F("settings.scale_effective_fmt", Math.Round(cfg.UiScale * 100));
     }
 
     private void OnScaleChanged()
@@ -119,6 +147,23 @@ public partial class SettingsWindow : Window
         cfg.HideIp = HideIpCheck.IsChecked == true;
         cfg.Save();
         _owner.RefreshHideIp();
+        RefreshSensitiveValues();
+    }
+
+    /// <summary>Как в SiaUpdater: скрытые пути и адрес показываем точками, открытый конфиг — полностью.</summary>
+    public void RefreshSensitiveValues()
+    {
+        var hide = StatusService.Current.Config.HideIp;
+        if ((HideIpCheck.IsChecked == true) != hide)
+        {
+            var wasLoading = _loading;
+            _loading = true;
+            HideIpCheck.IsChecked = hide;
+            _loading = wasLoading;
+        }
+        ApiText.Text = hide ? MaskedValue : _apiAddress;
+        ConfigPathText.Text = hide ? MaskedValue : AppConfig.PathFile;
+        LogPathText.Text = hide ? MaskedValue : Path.Combine(AppContext.BaseDirectory, "SiaAI-Status.log");
     }
 
     private void OnUpdateClick(object? sender, RoutedEventArgs e)

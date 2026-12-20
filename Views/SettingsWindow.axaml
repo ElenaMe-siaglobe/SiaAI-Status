@@ -6,7 +6,7 @@
         x:Class="SiaAIStatus.Views.SettingsWindow"
         loc:Loc.Key="settings.window_title"
         Title="SiaAI-Status"
-        Width="940" Height="880" MinWidth="760" MinHeight="620"
+        Width="940" Height="760" MinWidth="760" MinHeight="600"
         ShowInTaskbar="True"
         WindowStartupLocation="CenterScreen"
         WindowDecorations="BorderOnly"
@@ -125,10 +125,6 @@
     <Style Selector="CheckBox /template/ Border#NormalRectangle">
       <Setter Property="CornerRadius" Value="{DynamicResource FlButtonRadius}"/>
     </Style>
-    <Style Selector="Slider">
-      <Setter Property="Foreground" Value="{DynamicResource FlAccentBrush}"/>
-      <Setter Property="Margin" Value="0,2,0,0"/>
-    </Style>
   </Window.Styles>
 
   <Grid RowDefinitions="Auto,*" Background="{DynamicResource FlBgBrush}">
@@ -153,7 +149,7 @@
 
     <LayoutTransformControl x:Name="SettingsScaleHost" Grid.Row="1">
       <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
-        <Grid Margin="18,16,18,18" RowDefinitions="Auto,Auto,Auto" RowSpacing="12">
+        <Grid Margin="18,16,18,18" RowDefinitions="Auto,Auto,Auto,Auto" RowSpacing="12">
 
           <!-- General -->
           <controls:ThemeCard Grid.Row="0"
@@ -189,53 +185,56 @@
             </StackPanel>
           </controls:ThemeCard>
 
-          <!-- Display and Tray -->
-          <Grid Grid.Row="1" ColumnDefinitions="*,*" ColumnSpacing="12">
-            <controls:ThemeCard Grid.Column="0"
-                                Fill="{DynamicResource FlPanelBrush}"
-                                Stroke="{DynamicResource FlLineBrush}"
-                                ShadowBrush="{DynamicResource FlCardShadowBrush}"
-                                StrokeThickness="{DynamicResource FlCardBorderThickness}"
-                                Radius="{DynamicResource FlCardRadius}"
-                                HudMode="{DynamicResource FlHudMode}"
-                                Accent="{DynamicResource FlAccentBrush}">
-              <StackPanel Margin="18,14,18,16" Spacing="8">
-                <TextBlock Classes="cardTitle" loc:Loc.Key="settings.display"/>
-                <Grid ColumnDefinitions="*,Auto" Margin="0,2,0,0">
-                  <TextBlock Classes="caption" loc:Loc.Key="settings.font_size"/>
-                  <TextBlock x:Name="FontValueText" Grid.Column="1" Classes="valueMono" Foreground="{DynamicResource FlAccentBrush}"/>
-                </Grid>
-                <Slider x:Name="FontSlider" Minimum="14" Maximum="32" TickFrequency="1" IsSnapToTickEnabled="True"/>
-                <TextBlock Classes="small" loc:Loc.Key="settings.font_hint"/>
-                <Grid ColumnDefinitions="*,Auto" Margin="0,6,0,0">
-                  <TextBlock Classes="caption" loc:Loc.Key="settings.zoom"/>
-                  <TextBlock x:Name="ZoomValueText" Grid.Column="1" Classes="valueMono" Foreground="{DynamicResource FlAccentBrush}"/>
-                </Grid>
-                <Slider x:Name="ZoomSlider" Minimum="0.8" Maximum="1.4" TickFrequency="0.05" IsSnapToTickEnabled="True"/>
-                <TextBlock Classes="small" loc:Loc.Key="settings.zoom_hint2"/>
-                <TextBlock x:Name="ScaleValueText" Classes="value" FontWeight="SemiBold" Margin="0,2,0,0"/>
-              </StackPanel>
-            </controls:ThemeCard>
+          <!-- Display: одна широкая карточка, два слайдера в ряд, как в SiaVolumeControl -->
+          <controls:ThemeCard Grid.Row="1"
+                              Fill="{DynamicResource FlPanelBrush}"
+                              Stroke="{DynamicResource FlLineBrush}"
+                              ShadowBrush="{DynamicResource FlCardShadowBrush}"
+                              StrokeThickness="{DynamicResource FlCardBorderThickness}"
+                              Radius="{DynamicResource FlCardRadius}"
+                              HudMode="{DynamicResource FlHudMode}"
+                              Accent="{DynamicResource FlAccentBrush}">
+            <StackPanel Margin="18,14,18,16" Spacing="8">
+              <TextBlock Classes="cardTitle" loc:Loc.Key="settings.display"/>
+              <Grid ColumnDefinitions="*,*" ColumnSpacing="18">
+                <StackPanel Grid.Column="0" Spacing="6">
+                  <Grid ColumnDefinitions="*,Auto">
+                    <TextBlock Classes="caption" loc:Loc.Key="settings.font_size"/>
+                    <TextBlock x:Name="FontValueText" Grid.Column="1" Foreground="{DynamicResource FlAccentBrush}" FontWeight="Bold"/>
+                  </Grid>
+                  <Slider x:Name="FontSlider" Classes="aged" Minimum="14" Maximum="32" TickFrequency="1" IsSnapToTickEnabled="True"/>
+                </StackPanel>
+                <StackPanel Grid.Column="1" Spacing="6">
+                  <Grid ColumnDefinitions="*,Auto">
+                    <TextBlock Classes="caption" loc:Loc.Key="settings.zoom"/>
+                    <TextBlock x:Name="ZoomValueText" Grid.Column="1" Foreground="{DynamicResource FlAccentBrush}" FontWeight="Bold"/>
+                  </Grid>
+                  <Slider x:Name="ZoomSlider" Classes="aged" Minimum="0.8" Maximum="1.4" TickFrequency="0.05" IsSnapToTickEnabled="True"/>
+                </StackPanel>
+              </Grid>
+            </StackPanel>
+          </controls:ThemeCard>
 
-            <controls:ThemeCard Grid.Column="1"
-                                Fill="{DynamicResource FlPanelBrush}"
-                                Stroke="{DynamicResource FlLineBrush}"
-                                ShadowBrush="{DynamicResource FlCardShadowBrush}"
-                                StrokeThickness="{DynamicResource FlCardBorderThickness}"
-                                Radius="{DynamicResource FlCardRadius}"
-                                HudMode="{DynamicResource FlHudMode}"
-                                Accent="{DynamicResource FlAccentBrush}">
-              <StackPanel Margin="18,14,18,16" Spacing="10">
-                <TextBlock Classes="cardTitle" loc:Loc.Key="settings.tray"/>
-                <CheckBox x:Name="StartInTrayCheck" loc:Loc.Key="settings.start_in_tray"/>
-                <CheckBox x:Name="OpenMaximizedCheck" loc:Loc.Key="settings.open_maximized"/>
-                <TextBlock Classes="small" loc:Loc.Key="settings.tray_hint"/>
-              </StackPanel>
-            </controls:ThemeCard>
-          </Grid>
+          <!-- Tray: одна широкая карточка, два чекбокса в один ряд по равным колонкам -->
+          <controls:ThemeCard Grid.Row="2"
+                              Fill="{DynamicResource FlPanelBrush}"
+                              Stroke="{DynamicResource FlLineBrush}"
+                              ShadowBrush="{DynamicResource FlCardShadowBrush}"
+                              StrokeThickness="{DynamicResource FlCardBorderThickness}"
+                              Radius="{DynamicResource FlCardRadius}"
+                              HudMode="{DynamicResource FlHudMode}"
+                              Accent="{DynamicResource FlAccentBrush}">
+            <StackPanel Margin="18,14,18,16" Spacing="10">
+              <TextBlock Classes="cardTitle" loc:Loc.Key="settings.tray"/>
+              <Grid ColumnDefinitions="*,*" ColumnSpacing="18">
+                <CheckBox Grid.Column="0" x:Name="StartInTrayCheck" loc:Loc.Key="settings.start_in_tray" VerticalAlignment="Center"/>
+                <CheckBox Grid.Column="1" x:Name="OpenMaximizedCheck" loc:Loc.Key="settings.open_maximized" VerticalAlignment="Center"/>
+              </Grid>
+            </StackPanel>
+          </controls:ThemeCard>
 
           <!-- About -->
-          <controls:ThemeCard Grid.Row="2"
+          <controls:ThemeCard Grid.Row="3"
                               Fill="{DynamicResource FlPanelBrush}"
                               Stroke="{DynamicResource FlLineBrush}"
                               ShadowBrush="{DynamicResource FlCardShadowBrush}"

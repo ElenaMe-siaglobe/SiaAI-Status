@@ -20,7 +20,9 @@ public sealed record DshActivity(
     DateTimeOffset? LastBusyAt,
     DateTimeOffset? UpdatedAt,
     string Url,
-    string Error);
+    string Error,
+    string Provider,
+    string Model);
 
 public static class DshActivityProbe
 {
@@ -67,7 +69,7 @@ public static class DshActivityProbe
         var url = ResolveUrl(overrideUrl);
         if (url.Length == 0)
         {
-            return new DshActivity(false, false, "", 0, 0, null, null, "", "адрес плагина не найден");
+            return new DshActivity(false, false, "", 0, 0, null, null, "", "адрес плагина не найден", "", "");
         }
 
         try
@@ -79,7 +81,7 @@ public static class DshActivityProbe
             if (root.ValueKind != JsonValueKind.Object ||
                 !root.TryGetProperty("ok", out var ok) || ok.ValueKind != JsonValueKind.True)
             {
-                return new DshActivity(false, false, "", 0, 0, null, null, url, "плагин не подтвердил ответ ok=true");
+                return new DshActivity(false, false, "", 0, 0, null, null, url, "плагин не подтвердил ответ ok=true", "", "");
             }
 
             var busy = root.TryGetProperty("busy", out var b) && b.ValueKind == JsonValueKind.True;
@@ -90,6 +92,12 @@ public static class DshActivityProbe
             var sessions = root.TryGetProperty("sessionCount", out var sc) && sc.TryGetInt32(out var s) ? s : 0;
             var lastBusy = ReadEpoch(root, "lastBusyAt");
             var updated = ReadEpoch(root, "updatedAt");
+            var provider = root.TryGetProperty("provider", out var pv) && pv.ValueKind == JsonValueKind.String
+                ? (pv.GetString() ?? "").Trim()
+                : "";
+            var model = root.TryGetProperty("model", out var mv) && mv.ValueKind == JsonValueKind.String
+                ? (mv.GetString() ?? "").Trim()
+                : "";
 
             // busy — главный признак: плагин сам сверяет открытый ход каждой сессии Харнеса.
             if (busy)
@@ -97,12 +105,12 @@ public static class DshActivityProbe
                 phase = "working";
             }
 
-            return new DshActivity(true, busy, phase, running, sessions, lastBusy, updated, url, "");
+            return new DshActivity(true, busy, phase, running, sessions, lastBusy, updated, url, "", provider, model);
         }
         catch (Exception ex) when (
             ex is HttpRequestException or TaskCanceledException or JsonException or UriFormatException or InvalidOperationException)
         {
-            return new DshActivity(false, false, "", 0, 0, null, null, url, "плагин не ответил: " + Short(ex.Message));
+            return new DshActivity(false, false, "", 0, 0, null, null, url, "плагин не ответил: " + Short(ex.Message), "", "");
         }
     }
 

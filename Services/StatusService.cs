@@ -32,7 +32,11 @@ public sealed record StatusSnapshot(
     int NotifyHoldSec,
     string SettledState,
     bool HoldPending,
-    int HoldRemainSec);
+    int HoldRemainSec,
+    string Provider,
+    string Model,
+    string ProgramId,
+    string ProgramLabel);
 
 /// Одна служба на две роли.
 /// Источник: следит за DeepSeek и отправляет «Работает» / «Не работает» на приёмник.
@@ -75,6 +79,10 @@ public sealed class StatusService
     private DateTime _lastTest = DateTime.MinValue;
     private string _testFrom = "";
     private string _lastTestText = "";
+    private string _provider = "";
+    private string _model = "";
+    private string _programId = "";
+    private string _programLabel = "";
     private int _busy;
 
     /// Текст проверочного сообщения по умолчанию — из языкового пакета lang/*.json.
@@ -104,6 +112,10 @@ public sealed class StatusService
             _pendingState = "";
             _pendingSince = DateTime.MinValue;
             _holdPending = false;
+            _provider = "";
+            _model = "";
+            _programId = "";
+            _programLabel = "";
         }
 
         _timer?.Dispose();
@@ -129,7 +141,7 @@ public sealed class StatusService
                 : 0;
             return new StatusSnapshot(
                 _cfg.Mode, _state, _detail, _stateAt, _lastFrom, _lastSend, _sendNote, _fromMachine, _cfg.IntervalSec, _resolved, _resolvedAt, _myExternal, _lastPull, _pullFrom, _agent, _lastTest, _testFrom, _lastTestText,
-                hold, _settledState, _holdPending, remain);
+                hold, _settledState, _holdPending, remain, _provider, _model, _programId, _programLabel);
         }
     }
 
@@ -137,6 +149,8 @@ public sealed class StatusService
     public void Accept(string json)
     {
         string state = "off", note = "", machine = "", external = "", message = "";
+        string provider = "", model = "";
+        string programId = "", programLabel = "";
         var test = false;
         var minor = false;
         try
@@ -149,6 +163,10 @@ public sealed class StatusService
             if (root.TryGetProperty("machine", out var m)) machine = m.GetString() ?? "";
             if (root.TryGetProperty("external_ip", out var e)) external = e.GetString() ?? "";
             if (root.TryGetProperty("message", out var msg)) message = msg.GetString() ?? "";
+            if (root.TryGetProperty("provider", out var pv) && pv.ValueKind == JsonValueKind.String) provider = (pv.GetString() ?? "").Trim();
+            if (root.TryGetProperty("model", out var mv) && mv.ValueKind == JsonValueKind.String) model = (mv.GetString() ?? "").Trim();
+            if (root.TryGetProperty("program", out var pg) && pg.ValueKind == JsonValueKind.String) programId = (pg.GetString() ?? "").Trim();
+            if (root.TryGetProperty("program_label", out var pl) && pl.ValueKind == JsonValueKind.String) programLabel = (pl.GetString() ?? "").Trim();
             if (root.TryGetProperty("test", out var t) &&
                 (t.ValueKind == JsonValueKind.True || t.ValueKind == JsonValueKind.False))
             {
@@ -166,6 +184,12 @@ public sealed class StatusService
         }
 
         state = AgentStatus.Normalize(state);
+        // Старый источник не присылал имя программы. Его вести могли прийти только от DeepSeek Harness.
+        if (programId.Length == 0 && programLabel.Length == 0 && (provider.Length > 0 || model.Length > 0))
+        {
+            programId = AgentChannel.DeepSeekHarnessId;
+            programLabel = AgentChannel.DeepSeekHarnessLabel;
+        }
         var changed = false;
         var beep = false;
 
@@ -178,6 +202,10 @@ public sealed class StatusService
             _stateAt = DateTime.Now;
             _lastFrom = DateTime.Now;
             _fromMachine = string.IsNullOrWhiteSpace(machine) ? "источник" : machine;
+            _provider = provider;
+            _model = model;
+            _programId = programId;
+            _programLabel = programLabel;
             if (external.Length > 0) _sourceExternal = external;
             if (test)
             {
@@ -217,6 +245,10 @@ public sealed class StatusService
         string state;
         string note;
         string machine;
+        string provider;
+        string model;
+        string programId;
+        string programLabel;
         AppConfig cfg;
 
         lock (_sync)
@@ -225,10 +257,14 @@ public sealed class StatusService
             state = _state;
             note = _detail;
             machine = cfg.Machine;
+            provider = _provider;
+            model = _model;
+            programId = _programId;
+            programLabel = _programLabel;
         }
 
         var text = string.IsNullOrWhiteSpace(message) ? DefaultTestMessage : message.Trim();
-        var result = SendToKnownPeer(machine, state, note, test ? text : "", test, false, out var target);
+        var result = SendToKnownPeer(machine, state, note, test ? text : "", test, false, out var target, provider, model, programId, programLabel);
         if (target.Length == 0)
             return NetScan.HasAny(cfg.TrustedNetwork)
                 ? "приёмник в сети " + cfg.TrustedNetwork.Trim() + " не найден"
@@ -277,7 +313,7 @@ public sealed class StatusService
 
     /// Отправить по первому живому адресу из известных. Старый заданный адрес может молчать,
     /// пока приёмник жив по сообщённому внешнему или по адресу, с которого он сам нас опрашивает.
-    private string SendToKnownPeer(string machine, string state, string note, string message, bool test, bool minor, out string target)
+    private string SendToKnownPeer(string machine, string state, string note, string message, bool test, bool minor, out string target, string provider, string model, string programId, string programLabel)
     {
         AppConfig cfg;
         lock (_sync) cfg = _cfg;
@@ -288,7 +324,7 @@ public sealed class StatusService
         var last = "приёмник не ответил";
         foreach (var url in candidates)
         {
-            last = Send(url, cfg.Port, machine, state, note, message, test, minor);
+            last = Send(url, cfg.Port, machine, state, note, message, test, minor, provider, model, programId, programLabel);
             if (last.StartsWith("ok", StringComparison.Ordinal))
             {
                 target = url;
@@ -381,7 +417,7 @@ public sealed class StatusService
         // Источник: DeepSeek, без выбора помощника и без OpenCode.
         // Только плагин активности (@local/dsh-activity-api, тот же GET /activity, что у виджета
         // DshActivityWidget): busy=true — чат работает, busy=false — ход уже точно закрыт.
-        var probe = DeepSeekProbe.Read(cfg.DeepSeekActivityUrl, out var note);
+        var probe = DeepSeekProbe.Read(cfg.DeepSeekActivityUrl, out var note, out var provider, out var model, out var programId, out var programLabel);
         var next = AgentStatus.Code(probe);
         var flip = false;
         var eligible = AgentStatus.IsNotifyState(next);
@@ -421,6 +457,20 @@ public sealed class StatusService
             }
 
             _detail = note;
+            if (provider.Length > 0 || model.Length > 0)
+            {
+                _provider = provider;
+                _model = model;
+            }
+            provider = _provider;
+            model = _model;
+            if (programId.Length > 0 || programLabel.Length > 0)
+            {
+                _programId = programId;
+                _programLabel = programLabel;
+            }
+            programId = _programId;
+            programLabel = _programLabel;
 
             if (!eligible)
             {
@@ -455,7 +505,7 @@ public sealed class StatusService
 
         if (flip)
         {
-            Program.Log("источник: DeepSeek — " + AgentStatus.Label(next));
+            Program.Log("источник: DeepSeek Harness — " + AgentStatus.Label(next));
         }
 
         if (!shouldSend)
@@ -471,7 +521,7 @@ public sealed class StatusService
             // Пробуем все известные адреса: заданный руками → сообщённый внешний → тот,
             // кто недавно сам забирал статус → найденный в сети. Старый адрес может молчать,
             // пока приёмник жив по другому, — тестовая кнопка обязана дойти.
-            var result = SendToKnownPeer(cfg.Machine, next, note, "", false, sendMinor, out var target);
+            var result = SendToKnownPeer(cfg.Machine, next, note, "", false, sendMinor, out var target, provider, model, programId, programLabel);
             if (target.Length == 0)
             {
                 result = NetScan.HasAny(cfg.TrustedNetwork)
@@ -718,7 +768,7 @@ public sealed class StatusService
         }
     }
 
-    private static string Send(string url, int port, string machine, string state, string note, string message, bool test = false, bool minor = false)
+    private static string Send(string url, int port, string machine, string state, string note, string message, bool test = false, bool minor = false, string provider = "", string model = "", string programId = "", string programLabel = "")
     {
         if (string.IsNullOrWhiteSpace(url))
             return "адрес второй стороны не задан";
@@ -737,6 +787,10 @@ public sealed class StatusService
                 message,
                 agent = AgentCode,
                 agent_label = "DeepSeek",
+                provider,
+                model,
+                program = programId,
+                program_label = programLabel,
                 test,
                 minor,
                 ts = DateTimeOffset.Now.ToUnixTimeSeconds()
@@ -747,7 +801,8 @@ public sealed class StatusService
             {
                 Program.Log("отправка тестового сообщения → " + target
                     + ": message=\"" + message + "\"; state=" + state + "; note=" + note
-                    + "; machine=" + machine + "; test=true");
+                    + "; machine=" + machine + "; program=" + programLabel + " [" + programId + "]"
+                    + "; provider=" + provider + "; model=" + model + "; test=true");
             }
 
             using var content = new StringContent(body, Encoding.UTF8, "application/json");

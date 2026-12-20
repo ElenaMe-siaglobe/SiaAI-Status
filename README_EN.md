@@ -1,10 +1,10 @@
-<!-- SiaGlobe · AI Document · MANIFEST-DOC-AI · describes: SiaAI-Status v0.1.49 · date: 2026-12-17 · checked: yes -->
+<!-- SiaGlobe · AI Document · MANIFEST-DOC-AI · describes: SiaAI-Status v0.1.60 · date: 2026-12-18 · checked: yes -->
 
 **Language:** [Русский](README.md) | English
 
 # SiaAI-Status
 
-**DeepSeek status: working or not.** A lightweight desktop app with two roles: on the work PC it watches DeepSeek Harness and sends the status over the network; at home it receives the status, shows it in one word, plays a sound and slides out a toast.
+**DeepSeek Harness status: working or not.** A lightweight desktop app with two roles: on the work PC it watches DeepSeek Harness and sends the status over the network; at home it receives the status, shows it in one word, plays a sound and slides out a toast.
 
 ![SiaAI-Status — source](showcase/screen-source.png)
 
@@ -12,18 +12,21 @@
 
 One program, two roles — **Source** and **Receiver**. The role is selected by the horizontal switch in the middle of the window.
 
-- **Source** takes the DeepSeek state only from the DeepSeek Harness activity plugin (`@local/dsh-activity-api`, `GET /activity`) — the same source that feeds the activity widget.
+- **Source** takes the state only from the DeepSeek Harness activity plugin (`@local/dsh-activity-api`, `GET /activity`) — the same source that feeds the activity widget.
+  - Together with the state the plugin reports the active `provider` and `model`; the source also sends a separate program identifier and name: `program=deepseek-harness`, `program_label=DeepSeek Harness`.
   - `busy=true` — a chat turn is running, status **"Working"**.
   - `busy=false` — the turn is definitely closed, status **"Not working"**.
   - The session file and its modification time are not used: while the model was thinking for a long time, the old method showed "answer ready" even though Harness was still working.
-- **Receiver** takes the status from the work PC, shows only **"Working"** or **"Not working"**, and plays a sound and shows a toast when the state changes.
+- **Receiver** takes the status from the work PC, shows **"Working"** or **"Not working"**, and plays a sound and shows a toast when the state changes. The status card and the mini toast carry a two-line badge: the first line is the program name, the second is the model, for example **DeepSeek Harness** above `deepseek-v4.1-flash`. A long model name is not split in the middle.
+  - The program name comes from the activity source, not from `provider`. A gateway such as `opencode-go` is only a model provider inside DeepSeek Harness; it is never shown as the OpenCode program and never replaces the name of the working program.
+  - Badge colour indicates only the channel type: emerald — local/free, orange — paid, neutral — no signal. The tooltip explains this on hover.
 
 ## Test message
 
 The source window has a **"Message text"** field. The **"Send message"** button sends this text together with the current status. The source journal shows the exact outgoing message:
 
 ```
-отправка тестового сообщения → …: message="…"; state=…; note=…; machine=…; test=true
+отправка тестового сообщения → …: message="…"; state=…; note=…; machine=…; program=DeepSeek Harness [deepseek-harness]; provider=…; model=…; test=true
 ```
 
 The receiver gets the text (`message`) and shows it as a separate card **"Message from source"**, as a toast and as a journal line — even when the source is currently "Not working". The toast text wraps onto two lines.
@@ -34,7 +37,8 @@ The receiver gets the text (`message`) and shows it as a separate card **"Messag
 - **Themes** — from `themes/*.json`: **LUMA-1**, **VECTRA-9**, **KIBER-7**; switched in the header and saved in the config.
 - **Language** — from `lang/*.json` (`ru`, `en`, `zh`). Button labels, fields, tooltips and statuses are taken by key through `Localization` / `loc:Loc.*`; there are no button captions in XAML or code. New strings are added to all three language files.
 - **Header**: logo, RU/EN/ZH language switch, themes, the "Addresses hidden/visible" button, update check through `SiaUpdater.exe`, settings gear and window buttons.
-- **Settings window**: "General", "Display" (text size, scale), "Tray and window", "About and developer".
+- **Settings window**: "General", "Display" (text size, scale), "Tray and window", "About and developer". With Hide addresses and names on, config and log paths plus the API address are masked with dots; turning it off reveals them in full. The window height follows the interface scale: at 80 % it opens compactly around its content without a stretched empty bottom, and at larger scales it is limited by the monitor working area.
+- **Same as SiaVolumeControl**: "Display" is one full-width card with both sliders side by side in equal columns; "Tray and window" is a separate full-width card below it with two checkboxes side by side in equal columns. Sliders use `Slider.aged`: one flat track in `slider_track` with no fill up to the thumb, thickness `slider_track_thickness` (LUMA-1 14 px, VECTRA-9 8 px, KIBER-7 16 px), accent thumb `slider_thumb_size` (26 / 20 / 28 px) with a 2 px panel-colour border and radius from `button_radius`.
 - **Cards** `ThemeCard`, background grid, footer with showcase link and version.
 
 Settings are stored in `config.json` next to the exe (not included in the repository: it contains addresses and machine names of a particular machine).
@@ -43,7 +47,7 @@ Settings are stored in `config.json` next to the exe (not included in the reposi
 
 Default port — **48850**. Local HTTP API:
 
-- `GET /api/state`, `GET /api/status` — state and debugging details;
+- `GET /api/state`, `GET /api/status` — state and debugging details; `program` / `program_label` identify the working program, `provider` / `model` identify the provider and model, `channel_label` is the one-line «program · model» form for API clients;
 - `POST /api/send` — send a test message (`{"message":"…"}`);
 - `GET/POST /api/config` — settings;
 - `POST /api/settings` — open the settings window;
