@@ -248,8 +248,15 @@ public partial class MainWindow : Window
     private void ShowToast(string title, string detail, string accent)
     {
         var s = StatusService.Current.Snapshot();
-        var badge = AgentChannel.Badge(s.State, s.Provider, s.Model, s.ProgramId, s.ProgramLabel);
-        _toast.ShowStatus(title, detail, accent, badge.Program, badge.Model, badge.Background, badge.Foreground, badge.Hint);
+        var code = AgentStatus.Normalize(s.State);
+        var provider = (s.Provider ?? "").Trim();
+        var model = (s.Model ?? "").Trim();
+        var channel = provider.Length > 0 && model.Length > 0
+            ? provider + " - " + model
+            : provider.Length > 0 ? provider : model.Length > 0 ? model : "—";
+        // Всегда одна строка: слева только состояние, справа провайдер и модель.
+        // Текст события (если он есть) остаётся в подсказке и в основном окне.
+        _toast.ShowStatus(AgentStatus.Label(code), channel, code == "working", string.IsNullOrWhiteSpace(title) ? detail : title + (string.IsNullOrWhiteSpace(detail) ? "" : " · " + detail));
     }
 
     private void OnSendNowClick(object? sender, RoutedEventArgs e)

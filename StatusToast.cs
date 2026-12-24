@@ -5,23 +5,24 @@ using Avalonia.Controls;
 using Avalonia.Layout;
 using Avalonia.Media;
 using Avalonia.Threading;
+using SiaAIStatus.Models;
+using SiaAIStatus.Services;
 
 namespace SiaAIStatus;
 
 /// Маленькое окно-плашка: выезжает снизу справа, когда статус изменился.
+/// Одна строка: слева только «Работает» / «Не работает», справа «Провайдер - Модель».
+/// Цвета, шрифт, скругление и толщина рамки берутся из активной темы программы.
 /// Живёт отдельно от главного окна, поэтому видно и тогда, когда окно спрятано в трей.
 public sealed class StatusToast : Window
 {
-    private const double ToastWidth = 640;
-    private const double ToastHeight = 188;
+    private const double ToastWidth = 620;
+    private const double ToastHeight = 76;
 
-    private readonly TextBlock _title = new();
-    private readonly TextBlock _detail = new();
-    private readonly TextBlock _role = new();
-    private readonly Border _badge = new();
-    private readonly TextBlock _badgeProgram = new();
-    private readonly TextBlock _badgeModel = new();
+    private readonly TextBlock _status = new();
+    private readonly TextBlock _channel = new();
     private readonly Border _card = new();
+    private bool _working;
 
     private readonly DispatcherTimer _slide = new() { Interval = TimeSpan.FromMilliseconds(16) };
     private readonly DispatcherTimer _hide = new();
@@ -45,60 +46,35 @@ public sealed class StatusToast : Window
         Background = Brushes.Transparent;
         TransparencyLevelHint = new[] { WindowTransparencyLevel.Transparent };
 
-        _role.Text = "SiaAI-Status";
-        _role.FontSize = 12;
-        _role.FontWeight = FontWeight.Black;
-        _role.Foreground = new SolidColorBrush(Color.Parse("#93C5FD"));
+        _status.FontSize = 22;
+        _status.FontWeight = FontWeight.Black;
+        _status.TextWrapping = TextWrapping.NoWrap;
+        _status.TextTrimming = TextTrimming.CharacterEllipsis;
+        _status.VerticalAlignment = VerticalAlignment.Center;
 
-        _title.FontSize = 22;
-        _title.FontWeight = FontWeight.Black;
-        _title.TextWrapping = TextWrapping.Wrap;
-        _title.MaxWidth = ToastWidth - 40;
-        _title.Margin = new Thickness(0, 4, 0, 0);
+        _channel.FontSize = 16;
+        _channel.FontWeight = FontWeight.Bold;
+        _channel.TextWrapping = TextWrapping.NoWrap;
+        _channel.TextTrimming = TextTrimming.CharacterEllipsis;
+        _channel.TextAlignment = TextAlignment.Right;
+        _channel.HorizontalAlignment = HorizontalAlignment.Right;
+        _channel.VerticalAlignment = VerticalAlignment.Center;
+        _channel.MaxWidth = 390;
+        _channel.Margin = new Thickness(18, 0, 0, 0);
 
-        _detail.FontSize = 13;
-        _detail.TextWrapping = TextWrapping.Wrap;
-        _detail.Foreground = new SolidColorBrush(Color.Parse("#CBD5E1"));
-        _detail.Margin = new Thickness(0, 4, 0, 0);
+        var row = new DockPanel { LastChildFill = true, VerticalAlignment = VerticalAlignment.Center };
+        DockPanel.SetDock(_channel, Dock.Right);
+        row.Children.Add(_channel);
+        row.Children.Add(_status);
 
-        _badgeProgram.FontSize = 19;
-        _badgeProgram.FontWeight = FontWeight.Black;
-        _badgeProgram.TextWrapping = TextWrapping.Wrap;
-        _badgeProgram.MaxWidth = 400;
-
-        _badgeModel.FontSize = 15;
-        _badgeModel.FontWeight = FontWeight.Bold;
-        _badgeModel.TextWrapping = TextWrapping.Wrap;
-        _badgeModel.MaxWidth = 400;
-        _badgeModel.Margin = new Thickness(0, 1, 0, 0);
-
-        var badgeLines = new StackPanel { Spacing = 0 };
-        badgeLines.Children.Add(_badgeProgram);
-        badgeLines.Children.Add(_badgeModel);
-        _badge.Child = badgeLines;
-        _badge.Padding = new Thickness(12, 5);
-        _badge.CornerRadius = new CornerRadius(10);
-        _badge.VerticalAlignment = VerticalAlignment.Center;
-        _badge.HorizontalAlignment = HorizontalAlignment.Right;
-        _badge.Margin = new Thickness(12, 4, 0, 0);
-        _badge.IsVisible = false;
-
-        var topLine = new DockPanel { LastChildFill = true };
-        DockPanel.SetDock(_badge, Dock.Right);
-        topLine.Children.Add(_badge);
-        topLine.Children.Add(_title);
-
-        var body = new StackPanel { Spacing = 0 };
-        body.Children.Add(_role);
-        body.Children.Add(topLine);
-        body.Children.Add(_detail);
-
-        _card.Child = body;
-        _card.Padding = new Thickness(18, 14, 18, 14);
-        _card.CornerRadius = new CornerRadius(16);
+        _card.Child = row;
+        _card.Padding = new Thickness(18, 0, 18, 0);
         _card.BorderThickness = new Thickness(2);
         _card.Background = new SolidColorBrush(Color.Parse("#0F172A"));
         Content = _card;
+
+        ApplyTheme();
+        ThemeManager.ThemeApplied += OnThemeApplied;
 
         _slide.Tick += (_, _) => SlideStep();
         _hide.Tick += (_, _) =>
@@ -108,44 +84,47 @@ public sealed class StatusToast : Window
         };
     }
 
-    /// Показать плашку: снизу выезжает, держится и уезжает обратно.
-    /// <summary>Длинный текст — ровно в две строки по границе слова, чтобы не обрезался справа.</summary>
-    private static string TwoLines(string text)
+    private static Color Parse(string value, string fallback)
     {
-        text = (text ?? "").Trim();
-        if (text.Length < 28 || text.Contains('\n')) return text;
-        var mid = text.Length / 2;
-        var cut = -1;
-        for (var d = 0; d <= mid; d++)
-        {
-            if (mid - d > 0 && text[mid - d] == ' ') { cut = mid - d; break; }
-            if (mid + d < text.Length && text[mid + d] == ' ') { cut = mid + d; break; }
-        }
-
-        if (cut <= 0) return text;
-        return text[..cut] + "\n" + text[(cut + 1)..].TrimStart();
+        try { return Color.Parse(string.IsNullOrWhiteSpace(value) ? fallback : value); }
+        catch { return Color.Parse(fallback); }
     }
 
-    public void ShowStatus(string title, string detail, string accent, string badgeProgram = "", string badgeModel = "", string badgeBackground = "", string badgeForeground = "", string badgeHint = "")
+    /// <summary>Оформление плашки следует действующей теме, включая её геометрию и шрифт.</summary>
+    private void ApplyTheme()
     {
-        _title.Text = TwoLines(title);
-        _detail.Text = detail;
-        _detail.IsVisible = !string.IsNullOrWhiteSpace(detail);
-        _title.Foreground = new SolidColorBrush(Color.Parse(accent));
-        _card.BorderBrush = new SolidColorBrush(Color.Parse(accent));
-        _badge.IsVisible = !string.IsNullOrWhiteSpace(badgeProgram) || !string.IsNullOrWhiteSpace(badgeModel);
-        if (_badge.IsVisible)
+        var theme = ThemeManager.Current;
+        var semantic = _working ? theme.Green : theme.Alarm;
+        var border = Parse(semantic, _working ? "#22C55E" : "#EF4444");
+        _status.Foreground = new SolidColorBrush(border);
+        _card.BorderBrush = new SolidColorBrush(border);
+        _card.Background = new SolidColorBrush(Parse(theme.Panel, "#FFFFFF"));
+        _channel.Foreground = new SolidColorBrush(Parse(theme.Text, "#1F2A3A"));
+        _card.CornerRadius = new CornerRadius(Math.Max(0, theme.CardRadius));
+        _card.BorderThickness = new Thickness(Math.Max(1, theme.CardBorderThickness));
+        try
         {
-            _badgeProgram.Text = badgeProgram;
-            _badgeProgram.IsVisible = !string.IsNullOrWhiteSpace(badgeProgram);
-            _badgeModel.Text = badgeModel;
-            _badgeModel.IsVisible = !string.IsNullOrWhiteSpace(badgeModel);
-            _badge.Background = new SolidColorBrush(Color.Parse(badgeBackground));
-            var foreground = new SolidColorBrush(Color.Parse(badgeForeground));
-            _badgeProgram.Foreground = foreground;
-            _badgeModel.Foreground = foreground;
-            ToolTip.SetTip(_badge, badgeHint);
+            if (!string.IsNullOrWhiteSpace(theme.UiFont))
+            {
+                var font = new FontFamily(theme.UiFont);
+                _status.FontFamily = font;
+                _channel.FontFamily = font;
+            }
         }
+        catch { }
+    }
+
+    private void OnThemeApplied(ThemePalette palette) => ApplyTheme();
+
+    /// <summary>Показать однострочную плашку: состояние слева, провайдер и модель справа.
+    /// Подробности, если они есть, остаются в подсказке и не раздувают окно.</summary>
+    public void ShowStatus(string status, string channel, bool working, string hint = "")
+    {
+        _status.Text = status;
+        _channel.Text = channel;
+        _working = working;
+        ApplyTheme();
+        ToolTip.SetTip(_card, string.IsNullOrWhiteSpace(hint) ? null : hint);
 
         if (!IsVisible) Show();
         // Как в SiaTaskRun: ждём фактическую раскладку окна и только потом ставим его по краю.
