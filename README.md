@@ -4,6 +4,8 @@
 
 # SiaAI-Status
 
+🏠 **Все программы экосистемы SiaGlobe:** [github.com/SiaGlobe-dev](https://github.com/SiaGlobe-dev)
+
 **Статус DeepSeek Harness: работает или нет.** Лёгкая настольная программа в двух ролях: на рабочем ПК она следит за DeepSeek Harness и отправляет статус по сети, дома — принимает его, показывает одним словом, подаёт звук и выезжает плашкой.
 
 ![SiaAI-Status — источник](showcase/screen-source.png)
@@ -58,7 +60,7 @@
 
 ## Зависимость для DeepSeek
 
-Нужен включённый плагин DeepSeek Harness **`@local/dsh-activity-api`** — установка и релизы описаны в отдельном репозитории [ElenaMe-siaglobe/dsh-activity-api](https://github.com/ElenaMe-siaglobe/dsh-activity-api). Он пишет файл-подсказку `%LOCALAPPDATA%\dsh-activity\endpoint.json` с адресом своего `/activity`; порт веб-интерфейса Харнеса меняется при каждом запуске, поэтому искать его руками не нужно. Если плагин недоступен, источник показывает «Не работает» и пишет причину в журнал — без догадок по времени файлов. Приёмнику на другом ПК DSH и плагин не нужны.
+Нужен включённый плагин DeepSeek Harness **`@local/dsh-activity-api`** — установка и релизы описаны в отдельном репозитории [SiaGlobe-dev/dsh-activity-api](https://github.com/SiaGlobe-dev/dsh-activity-api). Он пишет файл-подсказку `%LOCALAPPDATA%\dsh-activity\endpoint.json` с адресом своего `/activity`; порт веб-интерфейса Харнеса меняется при каждом запуске, поэтому искать его руками не нужно. Если плагин недоступен, источник показывает «Не работает» и пишет причину в журнал — без догадок по времени файлов. Приёмнику на другом ПК DSH и плагин не нужны.
 
 ## Сборка и лицензия
 
