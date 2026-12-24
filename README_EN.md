@@ -4,6 +4,8 @@
 
 # SiaAI-Status
 
+🏠 **All SiaGlobe ecosystem programs:** [github.com/SiaGlobe-dev](https://github.com/SiaGlobe-dev)
+
 **DeepSeek Harness status: working or not.** A lightweight desktop app with two roles: on the work PC it watches DeepSeek Harness and sends the status over the network; at home it receives the status, shows it in one word, plays a sound and slides out a toast.
 
 ![SiaAI-Status — source](showcase/screen-source.png)
@@ -58,7 +60,7 @@ Local operations require a token from `%LOCALAPPDATA%\SiaGlobe\SiaAI-Status\api.
 
 ## DeepSeek dependency
 
-The enabled DeepSeek Harness plugin **`@local/dsh-activity-api`** is required — installation and releases are described in a separate repository [ElenaMe-siaglobe/dsh-activity-api](https://github.com/ElenaMe-siaglobe/dsh-activity-api). It writes the hint file `%LOCALAPPDATA%\dsh-activity\endpoint.json` with the address of its `/activity`; the Harness web UI port changes on every launch, so there is no need to search for it manually. If the plugin is unavailable, the source shows "Not working" and writes the reason to the journal — without guessing from file timestamps. A receiver on another PC does not need DSH or the plugin.
+The enabled DeepSeek Harness plugin **`@local/dsh-activity-api`** is required — installation and releases are described in a separate repository [SiaGlobe-dev/dsh-activity-api](https://github.com/SiaGlobe-dev/dsh-activity-api). It writes the hint file `%LOCALAPPDATA%\dsh-activity\endpoint.json` with the address of its `/activity`; the Harness web UI port changes on every launch, so there is no need to search for it manually. If the plugin is unavailable, the source shows "Not working" and writes the reason to the journal — without guessing from file timestamps. A receiver on another PC does not need DSH or the plugin.
 
 ## Build and license
 
