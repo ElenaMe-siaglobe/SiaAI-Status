@@ -416,6 +416,18 @@
     "settings.font_hint": "Scales all content of the window.",
     "settings.zoom_hint2": "Interface scale: 80–140 %.",
     "settings.about_text": "SiaAI-Status watches DeepSeek through the DeepSeek Harness activity plugin and sends one of two states over the network: Working or Not working.",
-    "app.name": "SiaAI-Status"
+    "app.name": "SiaAI-Status",
+    "receiver.auto_setup": "Auto setup",
+    "autoconf.receiver_only": "auto setup is available on the receiver only",
+    "autoconf.no_source": "auto setup: no incoming source message yet — start sending on the work PC and press again",
+    "autoconf.stale_source": "auto setup: the last source request was over 15 minutes ago — press again after it sends",
+    "autoconf.self_source": "auto setup: only this receiver's own address was seen and cannot be trusted as the source",
+    "autoconf.already_fmt": "auto setup: source {0} is already allowed in trusted network “{1}”.",
+    "autoconf.saved_fmt": "auto setup: source address {0} written to trusted network “{1}”; settings saved.",
+    "autoconf.self_cleared": "The receiver's own address in the source field was cleared.",
+    "autoconf.machine_fmt": "This place was renamed to “{0}”.",
+    "autoconf.waiting_probe": "Waiting for the first source status — the test message will follow immediately.",
+    "autoconf.probe_message": "Auto setup complete: the source is connected to the receiver",
+    "autoconf.local_confirm_fmt": "Auto setup: connection with source “{0}” restored"
   }
 }

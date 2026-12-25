@@ -141,6 +141,9 @@ public static class ApiServer
             case "/api/status":
                 if (method == "POST")
                 {
+                    // Запоминаем реальный адрес отправителя ДО проверки доверия:
+                    // он нужен кнопке «Авто постановка» на приёмнике.
+                    StatusService.Current.NoteIncomingSource(remoteIp, body);
                     // Доверенная сеть: весть принимаем только от своих —
                     // своей сети или внешнего адреса источника, который мы уже знаем.
                     if (!local && !StatusService.Current.PeerAllowed(remoteIp, Trusted))
@@ -157,10 +160,11 @@ public static class ApiServer
                         return "{\"ok\":false,\"error\":\"адрес вне доверенной сети\"}";
                     }
 
-                    StatusService.Current.Accept(body);
+                    var autoProbe = StatusService.Current.Accept(body);
 
                     // В ответе — имя этого места: источник показывает, кто принял весть.
-                    return "{\"ok\":true,\"machine\":\"" + Esc(StatusService.Current.Config.Machine) + "\"}";
+                    return "{\"ok\":true,\"machine\":\"" + Esc(StatusService.Current.Config.Machine) + "\""
+                           + (autoProbe ? ",\"auto_probe\":true" : "") + "}";
                 }
 
                 // Кто-то спросил статус — значит, забирает его сам. Отмечаем.
@@ -239,6 +243,16 @@ public static class ApiServer
                 var sendResult = StatusService.Current.SendNow(TestRequested(body),
                     sendMessage.Length > 0 ? sendMessage : null);
                 return "{\"ok\":true,\"result\":\"" + Esc(sendResult) + "\"}";
+
+            case "/api/auto-setup":
+                if (method != "POST" || !local || !TokenOk(query, method, body, headerToken))
+                {
+                    code = 403;
+                    return "{\"ok\":false,\"error\":\"нужен локальный токен\"}";
+                }
+
+                var autoText = StatusService.Current.AutoConfigureReceiver();
+                return "{\"ok\":true,\"result\":\"" + Esc(autoText) + "\"}";
 
             case "/api/pull":
                 if (method != "POST" || !local || !TokenOk(query, method, body, headerToken))
@@ -534,6 +548,8 @@ public static class ApiServer
                + "\"trusted_network\":\"" + Esc(cfg.TrustedNetwork) + "\","
                + "\"receiver_external\":\"" + Esc(cfg.ReceiverExternal) + "\","
                + "\"resolved\":\"" + Esc(s.Resolved) + "\","
+               + "\"last_incoming_ip\":\"" + Esc(StatusService.Current.LastIncomingIp) + "\","
+               + "\"last_incoming_source_port\":" + StatusService.Current.LastIncomingSourcePort + ","
                + "\"interval_sec\":" + s.IntervalSec + ","
                + "\"notify_hold_sec\":" + s.NotifyHoldSec + ","
                + "\"hold_pending\":" + (s.HoldPending ? "true" : "false") + ","

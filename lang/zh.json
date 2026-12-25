@@ -416,6 +416,18 @@
     "settings.font_hint": "缩放窗口中的全部内容。",
     "settings.zoom_hint2": "界面缩放：80–140 %。",
     "settings.about_text": "SiaAI-Status 通过 DeepSeek Harness 活动插件监视 DeepSeek，并在网络上发送两种状态之一：「工作中」或「未工作」。",
-    "app.name": "SiaAI-Status"
+    "app.name": "SiaAI-Status",
+    "receiver.auto_setup": "自动配置",
+    "autoconf.receiver_only": "自动配置仅适用于接收端",
+    "autoconf.no_source": "自动配置：尚未收到来源请求——请在办公电脑上启动发送后重试",
+    "autoconf.stale_source": "自动配置：最近一次来源请求已超过 15 分钟——请让来源再次发送后重试",
+    "autoconf.self_source": "自动配置：只看到接收端自己的地址，不能把它当来源信任",
+    "autoconf.already_fmt": "自动配置：来源 {0} 已在受信任网络“{1}”中。",
+    "autoconf.saved_fmt": "自动配置：来源地址 {0} 已写入受信任网络“{1}”，设置已保存。",
+    "autoconf.self_cleared": "来源字段中错误的接收端自身地址已清除。",
+    "autoconf.machine_fmt": "本机名称已改为“{0}”。",
+    "autoconf.waiting_probe": "等待来源的第一条状态——随后立即发送测试消息。",
+    "autoconf.probe_message": "自动配置完成：来源与接收端已建立通信",
+    "autoconf.local_confirm_fmt": "自动配置：与来源“{0}”的连接已恢复"
   }
 }

@@ -356,7 +356,19 @@ public partial class MainWindow : Window
         }).ContinueWith(task =>
             Dispatcher.UIThread.Post(() => Say(task.IsFaulted
                 ? Localization.F("ip.error_fmt", task.Exception?.GetBaseException().Message ?? "")
-                : task.Result)));
+            : task.Result)));
+    }
+
+    /// <summary>
+    /// Приёмник: сама записывает адрес реально стучавшегося источника в доверенную
+    /// сеть, убирает ошибочный self-URL и ждёт первую весть для проверочного сообщения.
+    /// </summary>
+    private void OnAutoSetupClick(object? sender, RoutedEventArgs e)
+    {
+        var text = StatusService.Current.AutoConfigureReceiver();
+        LoadConfigIntoForm();
+        Refresh();
+        Say(text);
     }
 
     private async void OnOpenPortClick(object? sender, RoutedEventArgs e)

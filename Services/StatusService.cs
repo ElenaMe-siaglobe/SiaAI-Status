@@ -1,6 +1,7 @@
 /* MIT License · Copyright (c) 2026 Elena Me, SiaGlobe, SiaPLC. Source: http://siaplc.ru · Part of SIA GLOBE Ecosystem. · MANIFEST-CODE-MIT */
 using System;
 using System.Collections.Generic;
+using System.Net;
 using System.Net.Http;
 using System.Text;
 using System.Text.Json;
@@ -83,6 +84,10 @@ public sealed class StatusService
     private string _model = "";
     private string _programId = "";
     private string _programLabel = "";
+    private string _lastIncomingIp = "";
+    private DateTime _lastIncomingAt = DateTime.MinValue;
+    private int _lastIncomingSourcePort;
+    private bool _autoConfirmPending;
     private int _busy;
 
     /// Текст проверочного сообщения по умолчанию — из языкового пакета lang/*.json.
@@ -145,14 +150,39 @@ public sealed class StatusService
         }
     }
 
+    /// Приёмник: запомнить, с какого адреса реально пришёл POST источника.
+    /// Вызывается ДО проверки доверенной сети, поэтому виден и источник, которому
+    /// раньше отвечали 403. Это исходные данные для кнопки «Авто постановка».
+    public void NoteIncomingSource(string ip, string? json)
+    {
+        if (string.IsNullOrWhiteSpace(ip)) return;
+        var port = 0;
+        try
+        {
+            using var doc = JsonDocument.Parse(string.IsNullOrWhiteSpace(json) ? "{}" : json);
+            if (doc.RootElement.TryGetProperty("source_port", out var sp) && sp.TryGetInt32(out var p) && p > 0 && p <= 65535)
+                port = p;
+        }
+        catch (JsonException) { }
+
+        lock (_sync)
+        {
+            _lastIncomingIp = ip.Trim();
+            _lastIncomingAt = DateTime.Now;
+            if (port > 0) _lastIncomingSourcePort = port;
+        }
+    }
+
     /// Приёмник: пришла весть от источника (POST /api/status).
-    public void Accept(string json)
+    /// Возвращает true, если нужно попросить новый источник прислать проверочное сообщение.
+    public bool Accept(string json)
     {
         string state = "off", note = "", machine = "", external = "", message = "";
         string provider = "", model = "";
         string programId = "", programLabel = "";
         var test = false;
         var minor = false;
+        var protocol = 0;
         try
         {
             using var doc = JsonDocument.Parse(string.IsNullOrWhiteSpace(json) ? "{}" : json);
@@ -177,6 +207,8 @@ public sealed class StatusService
             {
                 minor = mn.GetBoolean();
             }
+            if (root.TryGetProperty("protocol", out var proto) && proto.TryGetInt32(out var protoNum))
+                protocol = protoNum;
         }
         catch (Exception ex)
         {
@@ -192,10 +224,11 @@ public sealed class StatusService
         }
         var changed = false;
         var beep = false;
+        var autoProbe = false;
 
         lock (_sync)
         {
-            if (_cfg.Mode != "receiver") return;
+            if (_cfg.Mode != "receiver") return false;
             changed = _state != state;
             _state = state;
             _detail = string.IsNullOrWhiteSpace(note) ? AgentStatus.Label(state) : note;
@@ -207,6 +240,31 @@ public sealed class StatusService
             _programId = programId;
             _programLabel = programLabel;
             if (external.Length > 0) _sourceExternal = external;
+
+            // После «Авто постановки» первая реальная весть источника служит подтверждением.
+            // Новый источник (protocol >= 2) по нашей просьбе сразу пришлёт отдельное
+            // проверочное сообщение. Старый источник этого не умеет — показываем локальное
+            // подтверждение сами, но только по действительно принятой вести.
+            if (_autoConfirmPending)
+            {
+                _autoConfirmPending = false;
+                if (!test)
+                {
+                    if (protocol >= 2)
+                    {
+                        autoProbe = true;
+                    }
+                    else
+                    {
+                        var from = string.IsNullOrWhiteSpace(machine) ? "источник" : machine;
+                        _lastTest = DateTime.Now;
+                        _testFrom = from;
+                        _lastTestText = Localization.F("autoconf.local_confirm_fmt", from);
+                        Program.Log("приёмник: авто-постановка — первая весть принята от " + from);
+                    }
+                }
+            }
+
             if (test)
             {
                 // Проверка связи: пришла по кнопке. Отвечаем на неё всегда, даже если
@@ -235,6 +293,7 @@ public sealed class StatusService
 
         if (changed && !minor) Program.Log("приёмник: статус " + state + " от " + machine);
         Changed?.Invoke();
+        return autoProbe;
     }
 
     /// Источник: отправить статус прямо сейчас (кнопка «Отправить сообщение»).
@@ -521,7 +580,9 @@ public sealed class StatusService
             // Пробуем все известные адреса: заданный руками → сообщённый внешний → тот,
             // кто недавно сам забирал статус → найденный в сети. Старый адрес может молчать,
             // пока приёмник жив по другому, — тестовая кнопка обязана дойти.
-            var result = SendToKnownPeer(cfg.Machine, next, note, "", false, sendMinor, out var target, provider, model, programId, programLabel);
+            var rawResult = SendToKnownPeer(cfg.Machine, next, note, "", false, sendMinor, out var target, provider, model, programId, programLabel);
+            var autoProbeRequested = rawResult.EndsWith(AutoProbeMarker, StringComparison.Ordinal);
+            var result = autoProbeRequested ? rawResult[..^AutoProbeMarker.Length] : rawResult;
             if (target.Length == 0)
             {
                 result = NetScan.HasAny(cfg.TrustedNetwork)
@@ -562,6 +623,18 @@ public sealed class StatusService
                     _sendNote = result;
                 }
             }
+
+            // Приёмник сохранил автонастройку и прислал метку в ответе на обычную весть.
+            // Немедленно отправляем отдельное проверочное сообщение — оно появится в
+            // журнале и на карточке получателя. Повторно метку не запрашиваем.
+            if (autoProbeRequested && target.Length > 0 && result.StartsWith("ok", StringComparison.Ordinal))
+            {
+                var welcome = Localization.T("autoconf.probe_message");
+                var follow = Send(target, cfg.Port, cfg.Machine, next, note, welcome, true, false, provider, model, programId, programLabel);
+                Program.Log("авто-постановка приёмника: " + (follow.StartsWith("ok", StringComparison.Ordinal)
+                    ? "проверочное сообщение доставлено"
+                    : "проверочное сообщение не доставлено: " + follow));
+            }
         }
 
         Changed?.Invoke();
@@ -594,6 +667,17 @@ public sealed class StatusService
     public string SourceExternalIp
     {
         get { lock (_sync) return _sourceExternal; }
+    }
+
+    /// Последний адрес, с которого реально пришёл POST /api/status (даже если получил 403).
+    public string LastIncomingIp
+    {
+        get { lock (_sync) return _lastIncomingIp; }
+    }
+
+    public int LastIncomingSourcePort
+    {
+        get { lock (_sync) return _lastIncomingSourcePort; }
     }
 
     /// Пришла весть с чужого адреса: принимаем, если это доверенная сеть
@@ -704,6 +788,82 @@ public sealed class StatusService
         }
     }
 
+    /// Приёмник: кнопка «Авто постановка». Берёт адрес из реального входящего POST
+    /// источника (в том числе из тех, что были отклонены с 403), записывает его в
+    /// доверенную сеть, сохраняет конфиг и помечает ожидание проверочного сообщения.
+    /// Заодно убирает ошибочный self-URL источника, из-за которого приёмник
+    /// опрашивал сам себя и показывал ложное «Работает».
+    public string AutoConfigureReceiver()
+    {
+        AppConfig cfg;
+        string ip, machine, myPublic, myExternal;
+        DateTime seen;
+        lock (_sync)
+        {
+            cfg = _cfg;
+            ip = _lastIncomingIp;
+            seen = _lastIncomingAt;
+            machine = cfg.Machine;
+            myPublic = _myPublic;
+            myExternal = _myExternal;
+        }
+
+        if (cfg.Mode != "receiver") return Localization.T("autoconf.receiver_only");
+        if (string.IsNullOrWhiteSpace(ip) || !IPAddress.TryParse(ip, out var parsed))
+            return Localization.T("autoconf.no_source");
+        if ((DateTime.Now - seen).TotalMinutes > 15)
+            return Localization.T("autoconf.stale_source");
+        if (parsed.IsIPv4MappedToIPv6) parsed = parsed.MapToIPv4();
+        ip = parsed.ToString();
+        if ((myPublic.Length > 0 && ip == myPublic) || (myExternal.Length > 0 && ip == myExternal) || IPAddress.IsLoopback(parsed))
+            return Localization.T("autoconf.self_source");
+
+        var existing = (cfg.TrustedNetwork ?? "").Trim();
+        var already = NetScan.Contains(existing, parsed);
+        var trust = already ? existing : (existing.Length == 0 ? ip : existing + ", " + ip);
+
+        var sourceUrl = (cfg.SourceUrl ?? "").Trim();
+        var clearedSelf = false;
+        if (sourceUrl.Length > 0)
+        {
+            var (host, _) = NetCheck.Split(sourceUrl, cfg.Port);
+            if ((myPublic.Length > 0 && string.Equals(host, myPublic, StringComparison.OrdinalIgnoreCase))
+                || (myExternal.Length > 0 && string.Equals(host, myExternal, StringComparison.OrdinalIgnoreCase))
+                || NetScan.IsLocal(host))
+            {
+                cfg.SourceUrl = "";
+                clearedSelf = true;
+            }
+        }
+
+        var renamed = false;
+        if (string.IsNullOrWhiteSpace(machine) || string.Equals(machine.Trim(), "Работа", StringComparison.OrdinalIgnoreCase))
+        {
+            cfg.Machine = "Дом";
+            renamed = true;
+        }
+
+        cfg.TrustedNetwork = trust;
+        cfg.Save();
+        lock (_sync)
+        {
+            _resolved = "";
+            _resolvedAt = DateTime.MinValue;
+            _autoConfirmPending = true;
+            _sendNote = "авто-постановка: проверяю сообщение источника";
+        }
+
+        var text = already
+            ? Localization.F("autoconf.already_fmt", ip, trust)
+            : Localization.F("autoconf.saved_fmt", ip, trust);
+        if (clearedSelf) text += " " + Localization.T("autoconf.self_cleared");
+        if (renamed) text += " " + Localization.F("autoconf.machine_fmt", "Дом");
+        text += " " + Localization.T("autoconf.waiting_probe");
+        Program.Log("[Приёмник] " + text);
+        Changed?.Invoke();
+        return text;
+    }
+
     /// Приёмник: спросить источник прямо сейчас (кнопка «Проверить связь»).
     public string PullNow()
     {
@@ -793,6 +953,8 @@ public sealed class StatusService
                 program_label = programLabel,
                 test,
                 minor,
+                protocol = 2,
+                source_port = port,
                 ts = DateTimeOffset.Now.ToUnixTimeSeconds()
             });
 
@@ -812,17 +974,20 @@ public sealed class StatusService
             // Приёмник называет себя: в ответе его имя места. Так видно, кто принял весть.
             var answer = response.Content.ReadAsStringAsync().GetAwaiter().GetResult();
             var receiver = "";
+            var autoProbe = false;
             try
             {
                 using var doc = JsonDocument.Parse(string.IsNullOrWhiteSpace(answer) ? "{}" : answer);
                 if (doc.RootElement.TryGetProperty("machine", out var m)) receiver = m.GetString() ?? "";
+                if (doc.RootElement.TryGetProperty("auto_probe", out var ap) && ap.ValueKind == JsonValueKind.True) autoProbe = true;
             }
             catch (JsonException)
             {
                 // Ответ не разобрался — не беда: главное, что он успешный.
             }
 
-            return receiver.Length > 0 ? "ok:" + receiver : "ok";
+            var ok = receiver.Length > 0 ? "ok:" + receiver : "ok";
+            return autoProbe ? ok + AutoProbeMarker : ok;
         }
         catch (Exception ex)
         {
@@ -835,4 +1000,8 @@ public sealed class StatusService
         var line = (text ?? "").Trim().Replace(Environment.NewLine, " ");
         return line.Length > 120 ? line.Substring(0, 120) : line;
     }
+
+    /// Служебная метка ответа приёмника: после «Авто постановки» он просит источник
+    /// немедленно прислать отдельное проверочное сообщение.
+    private const string AutoProbeMarker = "\u001eauto";
 }

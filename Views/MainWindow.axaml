@@ -465,7 +465,8 @@
                       </StackPanel>
                     </Grid>
                     <WrapPanel Orientation="Horizontal">
-                      <Button Classes="primary" Click="OnSendExternalIpClick" Margin="0,0,8,0" loc:Loc.Key="receiver.send_external"/>
+                      <Button Classes="primary" Click="OnAutoSetupClick" Margin="0,0,8,0" loc:Loc.Key="receiver.auto_setup"/>
+                      <Button Classes="tool" Click="OnSendExternalIpClick" Margin="0,0,8,0" loc:Loc.Key="receiver.send_external"/>
                       <Button Classes="tool" Click="OnCheckPingClick" Margin="0,0,8,0" loc:Loc.Key="common.check_ping"/>
                       <Button Classes="tool" Click="OnApplyClick" loc:Loc.Key="common.save_apply"/>
                     </WrapPanel>
