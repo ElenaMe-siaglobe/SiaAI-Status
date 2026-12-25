@@ -198,7 +198,7 @@ public partial class MainWindow : Window
     }
 
     /// <summary>Прочитать форму в config.json и сразу применить (как сохранение настроек).</summary>
-    private void ApplyConfig()
+    private void ApplyConfig(bool verifyReceiverAfterSave = false)
     {
         var cfg = StatusService.Current.Config;
         cfg.ReceiverUrl = ReceiverUrlFromFields();
@@ -216,6 +216,23 @@ public partial class MainWindow : Window
         Say(cfg.Mode == "receiver" ? Localization.T("settings.saved_receiver")
             : Localization.F("settings.saved_source_fmt", cfg.IntervalSec));
         Refresh();
+
+        // Понятный сценарий для новичка: только что введённый адрес сразу
+        // попадает в журнал, затем выполняется ровно одна проверочная отправка.
+        // Автоматические тики и простое переключение роли тест не запускают.
+        if (verifyReceiverAfterSave && cfg.Mode == "source")
+        {
+            if (cfg.ReceiverUrl.Length == 0)
+            {
+                var missing = Localization.T("source.address_missing");
+                Say(missing);
+                SetResult(missing, error: true);
+                return;
+            }
+
+            Say(Localization.F("source.address_saved_fmt", cfg.ReceiverUrl));
+            SendTestMessageNow();
+        }
     }
 
     private void SetMode(string mode)
@@ -231,7 +248,7 @@ public partial class MainWindow : Window
         if (sender is Button { Tag: string mode }) SetMode(mode);
     }
 
-    private void OnApplyClick(object? sender, RoutedEventArgs e) => ApplyConfig();
+    private void OnApplyClick(object? sender, RoutedEventArgs e) => ApplyConfig(verifyReceiverAfterSave: true);
 
     private void OnThemeClick(object? sender, RoutedEventArgs e)
     {
@@ -324,6 +341,13 @@ public partial class MainWindow : Window
             return;
         }
 
+        SendTestMessageNow();
+    }
+
+    /// <summary>Одна проверочная отправка текущего текста сообщения. Общий путь
+    /// для кнопки «Отправить сообщение» и автоматической проверки после сохранения.</summary>
+    private void SendTestMessageNow()
+    {
         var message = (TestMessageBox.Text ?? "").Trim();
         if (message.Length == 0)
         {
