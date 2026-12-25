@@ -421,6 +421,8 @@
                       <StackPanel Grid.Column="0" Spacing="4">
                         <TextBlock Classes="caption" loc:Loc.Key="source.receiver_url"/>
                         <TextBox x:Name="ReceiverUrlBox" loc:Loc.Placeholder="source.receiver_url_ph"/>
+                        <TextBlock Classes="small" loc:Loc.Key="source.receiver_url_hint"
+                                   Foreground="{DynamicResource FlAccentBrush}" FontWeight="SemiBold"/>
                       </StackPanel>
                       <StackPanel Grid.Column="1" Spacing="4">
                         <TextBlock Classes="caption" loc:Loc.Key="common.interval"/>

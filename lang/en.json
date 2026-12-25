@@ -352,6 +352,7 @@
     "source.note": "The source watches DeepSeek on this PC and sends one word to the receiver: Working or Not working.",
     "source.receiver_url": "RECEIVER ADDRESS",
     "source.receiver_url_ph": "http://203.0.113.7:48850 — may be left empty",
+    "source.receiver_url_hint": "Specify your receiver's local IP address — for example, http://192.168.1.50:48850",
     "common.interval": "INTERVAL, S",
     "source.machine": "NAME OF THIS PLACE",
     "source.test_message": "MESSAGE TEXT",

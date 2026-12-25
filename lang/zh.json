@@ -352,6 +352,7 @@
     "source.note": "源端在本机监视 DeepSeek，并向接收端发送一个状态词：「工作中」或「未工作」。",
     "source.receiver_url": "接收端地址",
     "source.receiver_url_ph": "http://203.0.113.7:48850 — 可留空",
+    "source.receiver_url_hint": "请填写接收端的本地 ip，例如 http://192.168.1.50:48850",
     "common.interval": "间隔, 秒",
     "source.machine": "本机名称",
     "source.test_message": "消息文本",
