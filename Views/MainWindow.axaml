@@ -420,7 +420,19 @@
                     <Grid ColumnDefinitions="*,150,220" ColumnSpacing="12">
                       <StackPanel Grid.Column="0" Spacing="4">
                         <TextBlock Classes="caption" loc:Loc.Key="source.receiver_url"/>
-                        <TextBox x:Name="ReceiverUrlBox" loc:Loc.Placeholder="source.receiver_url_ph"/>
+                        <!-- Адрес приёмника вводится по частям: протокол уже показан,
+                             пользователь указывает только локальный IP/хост и порт. -->
+                        <Grid ColumnDefinitions="Auto,*,Auto,96" ColumnSpacing="6">
+                          <TextBlock Grid.Column="0" Text="http://" VerticalAlignment="Center"
+                                     FontSize="18" FontWeight="SemiBold"
+                                     Foreground="{DynamicResource FlAccentBrush}"/>
+                          <TextBox Grid.Column="1" x:Name="ReceiverHostBox" loc:Loc.Placeholder="source.receiver_host_ph"/>
+                          <TextBlock Grid.Column="2" Text=":" VerticalAlignment="Center"
+                                     FontSize="18" FontWeight="SemiBold"
+                                     Foreground="{DynamicResource FlMutedBrush}"/>
+                          <TextBox Grid.Column="3" x:Name="ReceiverPortBox" MaxLength="5"
+                                   HorizontalContentAlignment="Center" loc:Loc.Placeholder="source.receiver_port_ph"/>
+                        </Grid>
                         <TextBlock Classes="small" loc:Loc.Key="source.receiver_url_hint"
                                    Foreground="{DynamicResource FlAccentBrush}" FontWeight="SemiBold"/>
                       </StackPanel>

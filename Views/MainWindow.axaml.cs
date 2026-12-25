@@ -124,7 +124,7 @@ public partial class MainWindow : Window
     private void LoadConfigIntoForm()
     {
         var cfg = StatusService.Current.Config;
-        ReceiverUrlBox.Text = cfg.ReceiverUrl;
+        SetReceiverUrlFields(cfg.ReceiverUrl);
         SourceUrlBox.Text = cfg.SourceUrl;
         TrustedBox.Text = cfg.TrustedNetwork;
         IntervalBox.Text = cfg.IntervalSec.ToString();
@@ -133,6 +133,62 @@ public partial class MainWindow : Window
         TestMessageBox.Text = _lastDefaultMessage;
         HoldSlider.Value = Math.Clamp(cfg.NotifyHoldSec, 0, 10);
         UpdateHoldLabel();
+    }
+
+    /// <summary>Показать сохранённый адрес приёмника в трёх понятных частях:
+    /// фиксированный http://, отдельное поле IP/хоста и отдельное поле порта.</summary>
+    private void SetReceiverUrlFields(string? raw)
+    {
+        var text = (raw ?? "").Trim();
+        if (text.Length == 0)
+        {
+            ReceiverHostBox.Text = "";
+            ReceiverPortBox.Text = "48850";
+            return;
+        }
+
+        var url = text.Contains("://", StringComparison.Ordinal) ? text : "http://" + text;
+        if (!Uri.TryCreate(url, UriKind.Absolute, out var uri) || string.IsNullOrWhiteSpace(uri.Host))
+        {
+            // Нестандартная запись: не теряем её молча, показываем как есть в поле IP.
+            ReceiverHostBox.Text = text;
+            ReceiverPortBox.Text = "48850";
+            return;
+        }
+
+        var authority = url[(url.IndexOf("://", StringComparison.Ordinal) + 3)..].Split('/', '?', '#')[0];
+        var colon = authority.LastIndexOf(':');
+        var port = colon > 0 && int.TryParse(authority[(colon + 1)..], out var parsed) && parsed is >= 1 and <= 65535
+            ? parsed.ToString()
+            : "48850";
+        ReceiverHostBox.Text = uri.Host;
+        ReceiverPortBox.Text = port;
+    }
+
+    /// <summary>Собрать адрес для StatusService из трёх частей. Пользователь вводит
+    /// только IP/имя и порт; схему http:// программа добавляет сама. В поле IP
+    /// на всякий случай понимаем и вставленный целиком старый формат URL.</summary>
+    private string ReceiverUrlFromFields()
+    {
+        var host = (ReceiverHostBox.Text ?? "").Trim();
+        var portText = (ReceiverPortBox.Text ?? "").Trim();
+        if (host.Length == 0) return "";
+
+        if (host.StartsWith("http://", StringComparison.OrdinalIgnoreCase)) host = host[7..];
+        else if (host.StartsWith("https://", StringComparison.OrdinalIgnoreCase)) host = host[8..];
+        host = host.Split('/', '?', '#')[0].Trim();
+        int port = int.TryParse(portText, out var value) && value is >= 1 and <= 65535 ? value : 48850;
+
+        // Если вставили старый формат «IP:порт» целиком в поле IP — разделим сами.
+        var colon = host.LastIndexOf(':');
+        if (colon > 0 && host.IndexOf(':') == colon &&
+            int.TryParse(host[(colon + 1)..], out var embedded) && embedded is >= 1 and <= 65535)
+        {
+            host = host[..colon];
+            if (portText.Length == 0) port = embedded;
+        }
+
+        return host.Length == 0 ? "" : "http://" + host + ":" + port;
     }
 
     private void UpdateHoldLabel()
@@ -145,7 +201,7 @@ public partial class MainWindow : Window
     private void ApplyConfig()
     {
         var cfg = StatusService.Current.Config;
-        cfg.ReceiverUrl = (ReceiverUrlBox.Text ?? "").Trim();
+        cfg.ReceiverUrl = ReceiverUrlFromFields();
         cfg.SourceUrl = (SourceUrlBox.Text ?? "").Trim();
         cfg.TrustedNetwork = (TrustedBox.Text ?? "").Trim();
         cfg.Machine = (MachineBox.Text ?? "").Trim();
@@ -153,6 +209,7 @@ public partial class MainWindow : Window
         cfg.NotifyHoldSec = Math.Clamp((int)Math.Round(HoldSlider.Value), 0, 10);
         cfg.Save();
 
+        SetReceiverUrlFields(cfg.ReceiverUrl);
         IntervalBox.Text = cfg.IntervalSec.ToString();
         UpdateHoldLabel();
         StatusService.Current.Start(cfg);
@@ -229,7 +286,7 @@ public partial class MainWindow : Window
     private void ApplySecrets()
     {
         var hidden = StatusService.Current.Config.HideIp;
-        foreach (var box in new[] { ReceiverUrlBox, SourceUrlBox, TrustedBox })
+        foreach (var box in new[] { ReceiverHostBox, ReceiverPortBox, SourceUrlBox, TrustedBox })
         {
             box.PasswordChar = hidden ? '*' : '\0';
             box.IsReadOnly = hidden;
