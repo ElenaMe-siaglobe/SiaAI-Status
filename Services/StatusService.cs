@@ -363,6 +363,12 @@ public sealed class StatusService
             return list;
         }
 
+        // Все включённые строки таблицы адресов идут первыми. Основной одиночный
+        // ReceiverUrl остаётся для совместимости и указывает на первую из них.
+        foreach (var address in cfg.ReceiverAddresses)
+        {
+            if (address.Enabled && !string.IsNullOrWhiteSpace(address.Url)) Add(address.Url);
+        }
         Add(cfg.ReceiverUrl);
         Add(cfg.ReceiverExternal);
         if (pullPeer.Length > 0 && (DateTime.Now - lastPull).TotalSeconds < 120) Add(pullPeer);
@@ -370,19 +376,65 @@ public sealed class StatusService
         return list;
     }
 
-    /// Отправить по первому живому адресу из известных. Старый заданный адрес может молчать,
-    /// пока приёмник жив по сообщённому внешнему или по адресу, с которого он сам нас опрашивает.
+    /// Отправить весть. Включённые строки таблицы адресов — независимые получатели:
+    /// шлём на каждую, кто ответил; если ни один не ответил, пробуем запасные
+    /// известные адреса (внешний, который сам забирал статус, найденный в сети).
+    /// Для одиночного старого адреса поведение прежнее.
     private string SendToKnownPeer(string machine, string state, string note, string message, bool test, bool minor, out string target, string provider, string model, string programId, string programLabel)
     {
         AppConfig cfg;
         lock (_sync) cfg = _cfg;
+        var manual = new List<string>();
+        if (cfg.Mode == "source")
+        {
+            foreach (var address in cfg.ReceiverAddresses)
+            {
+                if (!address.Enabled || string.IsNullOrWhiteSpace(address.Url)) continue;
+                var url = NetScan.Normalize(address.Url, cfg.Port);
+                if (url.Length > 0 && !manual.Exists(x => string.Equals(x, url, StringComparison.OrdinalIgnoreCase)))
+                    manual.Add(url);
+            }
+        }
         var candidates = PeerCandidates();
         target = candidates.Count > 0 ? candidates[0] : "";
         if (candidates.Count == 0) return "";
 
         var last = "приёмник не ответил";
+        if (manual.Count > 0)
+        {
+            var delivered = new List<string>();
+            var accepted = new List<string>();
+            var anyAutoProbe = false;
+            foreach (var url in manual)
+            {
+                var result = Send(url, cfg.Port, machine, state, note, message, test, minor, provider, model, programId, programLabel);
+                if (!result.StartsWith("ok", StringComparison.Ordinal))
+                {
+                    last = result;
+                    continue;
+                }
+
+                delivered.Add(url);
+                var clean = result;
+                if (clean.EndsWith(AutoProbeMarker, StringComparison.Ordinal))
+                {
+                    anyAutoProbe = true;
+                    clean = clean[..^AutoProbeMarker.Length];
+                }
+                accepted.Add(clean.Length > 3 ? clean[3..] : url.Replace("http://", ""));
+            }
+            if (delivered.Count > 0)
+            {
+                target = string.Join(", ", delivered);
+                return "ok" + (accepted.Count > 0 ? ":" + string.Join(", ", accepted) : "") +
+                       (anyAutoProbe ? AutoProbeMarker : "");
+            }
+        }
+
         foreach (var url in candidates)
         {
+            // Включённые адреса таблицы уже пробовали выше — не дублируем попытку.
+            if (manual.Exists(x => string.Equals(x, url, StringComparison.OrdinalIgnoreCase))) continue;
             last = Send(url, cfg.Port, machine, state, note, message, test, minor, provider, model, programId, programLabel);
             if (last.StartsWith("ok", StringComparison.Ordinal))
             {
@@ -607,10 +659,17 @@ public sealed class StatusService
                     {
                         _lastSend = now;
                         var who = result.Length > 3 ? " (принял «" + result[3..] + "»)" : "";
-                        var configured = NetScan.Normalize(cfg.ReceiverUrl.Trim(), cfg.Port);
                         var external = NetScan.Normalize(cfg.ReceiverExternal.Trim(), cfg.Port);
-                        _sendNote = (cfg.ReceiverUrl.Trim().Length > 0
-                                     && string.Equals(target, configured, StringComparison.OrdinalIgnoreCase)
+                        var targets = target.Split(", ", StringSplitOptions.RemoveEmptyEntries);
+                        var sentToTable = false;
+                        foreach (var address in cfg.ReceiverAddresses)
+                        {
+                            if (!address.Enabled || string.IsNullOrWhiteSpace(address.Url)) continue;
+                            var configured = NetScan.Normalize(address.Url, cfg.Port);
+                            if (targets.Any(t => string.Equals(t, configured, StringComparison.OrdinalIgnoreCase)))
+                                sentToTable = true;
+                        }
+                        _sendNote = (sentToTable
                             ? "отправлено на " + target.Replace("http://", "")
                             : cfg.ReceiverExternal.Trim().Length > 0
                               && string.Equals(target, external, StringComparison.OrdinalIgnoreCase)
@@ -630,10 +689,13 @@ public sealed class StatusService
             if (autoProbeRequested && target.Length > 0 && result.StartsWith("ok", StringComparison.Ordinal))
             {
                 var welcome = Localization.T("autoconf.probe_message");
-                var follow = Send(target, cfg.Port, cfg.Machine, next, note, welcome, true, false, provider, model, programId, programLabel);
-                Program.Log("авто-постановка приёмника: " + (follow.StartsWith("ok", StringComparison.Ordinal)
-                    ? "проверочное сообщение доставлено"
-                    : "проверочное сообщение не доставлено: " + follow));
+                foreach (var receiverUrl in target.Split(", ", StringSplitOptions.RemoveEmptyEntries))
+                {
+                    var follow = Send(receiverUrl, cfg.Port, cfg.Machine, next, note, welcome, true, false, provider, model, programId, programLabel);
+                    Program.Log("авто-постановка приёмника: " + (follow.StartsWith("ok", StringComparison.Ordinal)
+                        ? "проверочное сообщение доставлено"
+                        : "проверочное сообщение не доставлено: " + follow));
+                }
             }
         }
 

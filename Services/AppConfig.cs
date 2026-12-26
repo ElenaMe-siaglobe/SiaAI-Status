@@ -1,10 +1,28 @@
 /* MIT License · Copyright (c) 2026 Elena Me, SiaGlobe, SiaPLC. Source: http://siaplc.ru · Part of SIA GLOBE Ecosystem. · MANIFEST-CODE-MIT */
 using System;
+using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 
 namespace SiaAIStatus.Services;
+
+/// <summary>Один адрес приёмника в таблице мест источника: Работа, Дом и т. д.</summary>
+public sealed class ReceiverAddress
+{
+    /// <summary>Понятное имя места, например «Работа» или «Дом».</summary>
+    [JsonPropertyName("place")]
+    public string Place { get; set; } = "";
+
+    /// <summary>Полный адрес приёмника, например http://192.0.2.10:48850.</summary>
+    [JsonPropertyName("url")]
+    public string Url { get; set; } = "";
+
+    /// <summary>Отправлять ли статус на этот адрес. Можно включить несколько мест.</summary>
+    [JsonPropertyName("enabled")]
+    public bool Enabled { get; set; } = true;
+}
 
 /// Рабочие настройки программы: порт, роль, адрес приёмника, интервал и звук.
 /// Имя программы и версия здесь не живут — они свойства сборки (exe и csproj).
@@ -26,6 +44,10 @@ public sealed class AppConfig
     /// Куда источник отправляет статус (адрес приёмника), например http://192.0.2.10:48850.
     /// Пусто — приёмник ищется сам в доверенной сети.
     public string ReceiverUrl { get; set; } = "";
+
+    /// <summary>Таблица адресов приёмника: несколько мест (работа, дом) с портами.
+    /// Старый одиночный receiver_url при загрузке становится первой строкой.</summary>
+    public List<ReceiverAddress> ReceiverAddresses { get; set; } = new();
 
     /// Адрес источника, который знает приёмник: сюда дом сообщает свой внешний адрес
     /// и отсюда может спрашивать статус сам.
@@ -93,6 +115,7 @@ public sealed class AppConfig
                     cfg.FontSize = Math.Clamp(cfg.FontSize <= 0 ? 20 : cfg.FontSize, 14, 32);
                     if (double.IsNaN(cfg.Zoom) || double.IsInfinity(cfg.Zoom) || cfg.Zoom <= 0) cfg.Zoom = 1.0;
                     cfg.Zoom = Math.Clamp(cfg.Zoom, 0.8, 1.4);
+                    cfg.NormalizeReceiverAddresses();
                     return cfg;
                 }
             }
@@ -103,6 +126,30 @@ public sealed class AppConfig
         }
 
         return new AppConfig();
+    }
+
+    /// <summary>Привести таблицу адресов в порядок и поддержать совместимость со старым
+    /// одиночным receiver_url. ReceiverUrl всегда указывает на первый включённый адрес;
+    /// пустые строки не сохраняются.</summary>
+    public void NormalizeReceiverAddresses()
+    {
+        ReceiverAddresses ??= new List<ReceiverAddress>();
+        ReceiverAddresses.RemoveAll(a => a is null);
+        foreach (var address in ReceiverAddresses)
+        {
+            address.Place = (address.Place ?? "").Trim();
+            address.Url = (address.Url ?? "").Trim();
+        }
+        ReceiverAddresses.RemoveAll(a => string.IsNullOrWhiteSpace(a.Url));
+
+        // Старый config.json с одним receiver_url: одна строка таблицы, включённая.
+        if (ReceiverAddresses.Count == 0 && !string.IsNullOrWhiteSpace(ReceiverUrl))
+        {
+            ReceiverAddresses.Add(new ReceiverAddress { Url = ReceiverUrl.Trim(), Enabled = true });
+        }
+
+        var firstEnabled = ReceiverAddresses.FirstOrDefault(a => a.Enabled && !string.IsNullOrWhiteSpace(a.Url));
+        ReceiverUrl = firstEnabled?.Url ?? "";
     }
 
     public void Save()

@@ -363,7 +363,32 @@ public static class ApiServer
                 if (value is "source" or "receiver") cfg.Mode = value;
             }
 
-            if (root.TryGetProperty("receiver_url", out var receiver)) cfg.ReceiverUrl = receiver.GetString() ?? "";
+            // Новая таблица адресов приёмника. Старый одиночный receiver_url
+            // по-прежнему принимается и становится единственной включённой строкой.
+            var hasAddressTable = root.TryGetProperty("receiver_addresses", out var addresses) &&
+                                  addresses.ValueKind == JsonValueKind.Array;
+            if (hasAddressTable)
+            {
+                cfg.ReceiverAddresses = new List<ReceiverAddress>();
+                foreach (var item in addresses.EnumerateArray())
+                {
+                    if (item.ValueKind != JsonValueKind.Object) continue;
+                    var place = item.TryGetProperty("place", out var p) ? p.GetString() ?? "" : "";
+                    var url = item.TryGetProperty("url", out var u) ? u.GetString() ?? "" : "";
+                    var enabled = true;
+                    if (item.TryGetProperty("enabled", out var e) &&
+                        (e.ValueKind == JsonValueKind.True || e.ValueKind == JsonValueKind.False))
+                        enabled = e.GetBoolean();
+                    cfg.ReceiverAddresses.Add(new ReceiverAddress { Place = place, Url = url, Enabled = enabled });
+                }
+            }
+            else if (root.TryGetProperty("receiver_url", out var receiver))
+            {
+                cfg.ReceiverAddresses = string.IsNullOrWhiteSpace(receiver.GetString())
+                    ? new List<ReceiverAddress>()
+                    : new List<ReceiverAddress> { new() { Url = receiver.GetString() ?? "", Enabled = true } };
+            }
+            cfg.NormalizeReceiverAddresses();
             if (root.TryGetProperty("source_url", out var source)) cfg.SourceUrl = source.GetString() ?? "";
             if (root.TryGetProperty("trusted_network", out var net)) cfg.TrustedNetwork = net.GetString() ?? "";
             if (root.TryGetProperty("receiver_external", out var ext)) cfg.ReceiverExternal = ext.GetString() ?? "";
@@ -545,6 +570,7 @@ public static class ApiServer
                + "\"test_text\":\"" + Esc(s.TestText) + "\","
                + "\"machine\":\"" + Esc(cfg.Machine) + "\","
                + "\"receiver_url\":\"" + Esc(cfg.ReceiverUrl) + "\","
+               + "\"receiver_addresses\":" + JsonSerializer.Serialize(cfg.ReceiverAddresses) + ","
                + "\"trusted_network\":\"" + Esc(cfg.TrustedNetwork) + "\","
                + "\"receiver_external\":\"" + Esc(cfg.ReceiverExternal) + "\","
                + "\"resolved\":\"" + Esc(s.Resolved) + "\","
@@ -580,6 +606,7 @@ public static class ApiServer
                + "\"watch\":\"deepseek\","
                + "\"agent_label\":\"DeepSeek Harness\","
                + "\"receiver_url\":\"" + Esc(cfg.ReceiverUrl) + "\","
+               + "\"receiver_addresses\":" + JsonSerializer.Serialize(cfg.ReceiverAddresses) + ","
                + "\"source_url\":\"" + Esc(cfg.SourceUrl) + "\","
                + "\"trusted_network\":\"" + Esc(cfg.TrustedNetwork) + "\","
                + "\"receiver_external\":\"" + Esc(cfg.ReceiverExternal) + "\","

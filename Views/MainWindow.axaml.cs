@@ -4,6 +4,7 @@ using System.Text.RegularExpressions;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Interactivity;
+using Avalonia.Layout;
 using Avalonia.Media;
 using Avalonia.Threading;
 using SiaAIStatus.Controls;
@@ -34,6 +35,17 @@ public partial class MainWindow : Window
     private bool _loading = true;
     private bool _allowClose;
     private string _lastDefaultMessage = "";
+    private readonly List<ReceiverAddressEditor> _receiverAddressRows = new();
+
+    /// <summary>Контролы одной строки таблицы адресов приёмника.</summary>
+    private sealed class ReceiverAddressEditor
+    {
+        public Grid Root { get; set; } = null!;
+        public TextBox PlaceBox { get; set; } = null!;
+        public TextBox HostBox { get; set; } = null!;
+        public TextBox PortBox { get; set; } = null!;
+        public CheckBox EnabledBox { get; set; } = null!;
+    }
 
     public MainWindow()
     {
@@ -124,7 +136,8 @@ public partial class MainWindow : Window
     private void LoadConfigIntoForm()
     {
         var cfg = StatusService.Current.Config;
-        SetReceiverUrlFields(cfg.ReceiverUrl);
+        cfg.NormalizeReceiverAddresses();
+        RebuildReceiverRows(cfg);
         SourceUrlBox.Text = cfg.SourceUrl;
         TrustedBox.Text = cfg.TrustedNetwork;
         IntervalBox.Text = cfg.IntervalSec.ToString();
@@ -133,27 +146,122 @@ public partial class MainWindow : Window
         TestMessageBox.Text = _lastDefaultMessage;
         HoldSlider.Value = Math.Clamp(cfg.NotifyHoldSec, 0, 10);
         UpdateHoldLabel();
+        ApplySecrets();
+    }
+
+    /// <summary>Показать таблицу адресов: место, IP/имя и порт. Старый одиночный
+    /// адрес уже превращён AppConfig в первую строку и потому ничего не теряется.</summary>
+    private void RebuildReceiverRows(AppConfig cfg)
+    {
+        ReceiverRowsPanel.Children.Clear();
+        _receiverAddressRows.Clear();
+        var addresses = cfg.ReceiverAddresses;
+        if (addresses.Count == 0)
+        {
+            // Пустая таблица всегда начинается с одной готовой строки для ввода.
+            AddReceiverRow(new ReceiverAddress { Url = "", Enabled = true });
+            return;
+        }
+        foreach (var address in addresses) AddReceiverRow(address);
+    }
+
+    private ReceiverAddressEditor AddReceiverRow(ReceiverAddress address)
+    {
+        var (host, port) = SplitReceiverAddress(address.Url);
+        var placeBox = new TextBox
+        {
+            Text = address.Place ?? "",
+            MaxLength = 80,
+            VerticalContentAlignment = VerticalAlignment.Center
+        };
+        Loc.SetPlaceholder(placeBox, "source.receiver_place_ph");
+        var hostBox = new TextBox
+        {
+            Text = host,
+            VerticalContentAlignment = VerticalAlignment.Center
+        };
+        Loc.SetPlaceholder(hostBox, "source.receiver_host_ph");
+        var portBox = new TextBox
+        {
+            Text = port,
+            MaxLength = 5,
+            HorizontalContentAlignment = HorizontalAlignment.Center,
+            VerticalContentAlignment = VerticalAlignment.Center
+        };
+        Loc.SetPlaceholder(portBox, "source.receiver_port_ph");
+        var enabledBox = new CheckBox
+        {
+            IsChecked = address.Enabled,
+            IsThreeState = false,
+            HorizontalAlignment = HorizontalAlignment.Center,
+            VerticalAlignment = VerticalAlignment.Center
+        };
+        Loc.SetTip(enabledBox, "source.receiver_enabled_tip");
+
+        var row = new ReceiverAddressEditor
+        {
+            PlaceBox = placeBox,
+            HostBox = hostBox,
+            PortBox = portBox,
+            EnabledBox = enabledBox
+        };
+        var removeButton = new Button { Content = "×", Tag = row };
+        removeButton.Classes.Add("tool");
+        removeButton.Classes.Add("addrRemove");
+        removeButton.Click += OnRemoveReceiverClick;
+        Loc.SetTip(removeButton, "source.remove_receiver_tip");
+
+        var grid = new Grid
+        {
+            ColumnDefinitions = new ColumnDefinitions("2*,3*,90,88,42"),
+            ColumnSpacing = 8
+        };
+        Grid.SetColumn(placeBox, 0);
+        Grid.SetColumn(hostBox, 1);
+        Grid.SetColumn(portBox, 2);
+        Grid.SetColumn(enabledBox, 3);
+        Grid.SetColumn(removeButton, 4);
+        grid.Children.Add(placeBox);
+        grid.Children.Add(hostBox);
+        grid.Children.Add(portBox);
+        grid.Children.Add(enabledBox);
+        grid.Children.Add(removeButton);
+        row.Root = grid;
+        _receiverAddressRows.Add(row);
+        ReceiverRowsPanel.Children.Add(grid);
+        // Локализуем новую строку сразу; при смене языка Loc.Apply обновит её снова.
+        Loc.Apply(this);
+        return row;
+    }
+
+    private void OnAddReceiverClick(object? sender, RoutedEventArgs e)
+    {
+        var row = AddReceiverRow(new ReceiverAddress { Url = "", Enabled = true });
+        row.PlaceBox.Focus();
+    }
+
+    private void OnRemoveReceiverClick(object? sender, RoutedEventArgs e)
+    {
+        if (sender is not Button { Tag: ReceiverAddressEditor row }) return;
+        _receiverAddressRows.Remove(row);
+        ReceiverRowsPanel.Children.Remove(row.Root);
     }
 
     /// <summary>Показать сохранённый адрес приёмника в трёх понятных частях:
     /// фиксированный http://, отдельное поле IP/хоста и отдельное поле порта.</summary>
-    private void SetReceiverUrlFields(string? raw)
+    private static (string Host, string Port) SplitReceiverAddress(string? raw)
     {
         var text = (raw ?? "").Trim();
         if (text.Length == 0)
         {
-            ReceiverHostBox.Text = "";
-            ReceiverPortBox.Text = "48850";
-            return;
+            return ("", "48850");
         }
 
         var url = text.Contains("://", StringComparison.Ordinal) ? text : "http://" + text;
         if (!Uri.TryCreate(url, UriKind.Absolute, out var uri) || string.IsNullOrWhiteSpace(uri.Host))
         {
             // Нестандартная запись: не теряем её молча, показываем как есть в поле IP.
-            ReceiverHostBox.Text = text;
-            ReceiverPortBox.Text = "48850";
-            return;
+            return (text, "48850");
         }
 
         var authority = url[(url.IndexOf("://", StringComparison.Ordinal) + 3)..].Split('/', '?', '#')[0];
@@ -161,17 +269,16 @@ public partial class MainWindow : Window
         var port = colon > 0 && int.TryParse(authority[(colon + 1)..], out var parsed) && parsed is >= 1 and <= 65535
             ? parsed.ToString()
             : "48850";
-        ReceiverHostBox.Text = uri.Host;
-        ReceiverPortBox.Text = port;
+        return (uri.Host, port);
     }
 
     /// <summary>Собрать адрес для StatusService из трёх частей. Пользователь вводит
     /// только IP/имя и порт; схему http:// программа добавляет сама. В поле IP
     /// на всякий случай понимаем и вставленный целиком старый формат URL.</summary>
-    private string ReceiverUrlFromFields()
+    private static string ReceiverUrlFromFields(ReceiverAddressEditor row)
     {
-        var host = (ReceiverHostBox.Text ?? "").Trim();
-        var portText = (ReceiverPortBox.Text ?? "").Trim();
+        var host = (row.HostBox.Text ?? "").Trim();
+        var portText = (row.PortBox.Text ?? "").Trim();
         if (host.Length == 0) return "";
 
         if (host.StartsWith("http://", StringComparison.OrdinalIgnoreCase)) host = host[7..];
@@ -191,6 +298,25 @@ public partial class MainWindow : Window
         return host.Length == 0 ? "" : "http://" + host + ":" + port;
     }
 
+    /// <summary>Прочитать таблицу адресов из полей формы. Пустые строки не сохраняются;
+    /// выключенные строки остаются в таблице, чтобы их можно было включить позже.</summary>
+    private List<ReceiverAddress> CollectReceiverAddresses()
+    {
+        var list = new List<ReceiverAddress>();
+        foreach (var row in _receiverAddressRows)
+        {
+            var url = ReceiverUrlFromFields(row);
+            if (url.Length == 0) continue;
+            list.Add(new ReceiverAddress
+            {
+                Place = (row.PlaceBox.Text ?? "").Trim(),
+                Url = url,
+                Enabled = row.EnabledBox.IsChecked == true
+            });
+        }
+        return list;
+    }
+
     private void UpdateHoldLabel()
     {
         var sec = (int)Math.Round(HoldSlider.Value);
@@ -201,7 +327,8 @@ public partial class MainWindow : Window
     private void ApplyConfig(bool verifyReceiverAfterSave = false)
     {
         var cfg = StatusService.Current.Config;
-        cfg.ReceiverUrl = ReceiverUrlFromFields();
+        cfg.ReceiverAddresses = CollectReceiverAddresses();
+        cfg.NormalizeReceiverAddresses();
         cfg.SourceUrl = (SourceUrlBox.Text ?? "").Trim();
         cfg.TrustedNetwork = (TrustedBox.Text ?? "").Trim();
         cfg.Machine = (MachineBox.Text ?? "").Trim();
@@ -209,7 +336,8 @@ public partial class MainWindow : Window
         cfg.NotifyHoldSec = Math.Clamp((int)Math.Round(HoldSlider.Value), 0, 10);
         cfg.Save();
 
-        SetReceiverUrlFields(cfg.ReceiverUrl);
+        RebuildReceiverRows(cfg);
+        ApplySecrets();
         IntervalBox.Text = cfg.IntervalSec.ToString();
         UpdateHoldLabel();
         StatusService.Current.Start(cfg);
@@ -222,7 +350,9 @@ public partial class MainWindow : Window
         // Автоматические тики и простое переключение роли тест не запускают.
         if (verifyReceiverAfterSave && cfg.Mode == "source")
         {
-            if (cfg.ReceiverUrl.Length == 0)
+            var enabled = cfg.ReceiverAddresses.Where(a => a.Enabled && !string.IsNullOrWhiteSpace(a.Url))
+                .Select(a => a.Url).ToList();
+            if (enabled.Count == 0)
             {
                 var missing = Localization.T("source.address_missing");
                 Say(missing);
@@ -230,7 +360,7 @@ public partial class MainWindow : Window
                 return;
             }
 
-            Say(Localization.F("source.address_saved_fmt", cfg.ReceiverUrl));
+            Say(Localization.F("source.address_saved_fmt", string.Join(", ", enabled)));
             SendTestMessageNow();
         }
     }
@@ -303,13 +433,26 @@ public partial class MainWindow : Window
     private void ApplySecrets()
     {
         var hidden = StatusService.Current.Config.HideIp;
-        foreach (var box in new[] { ReceiverHostBox, ReceiverPortBox, SourceUrlBox, TrustedBox })
+        foreach (var box in new[] { SourceUrlBox, TrustedBox })
         {
             box.PasswordChar = hidden ? '*' : '\0';
             box.IsReadOnly = hidden;
             ToolTip.SetTip(box, hidden
                 ? Localization.T("header.hide_ip_tip_on")
                 : Localization.T("header.hide_ip_tip_off"));
+        }
+        // Поля таблицы адресов приёмника: имена мест остаются видимыми,
+        // IP/имя и порт при «скрывать адреса» превращаются в звёздочки.
+        foreach (var row in _receiverAddressRows)
+        {
+            foreach (var box in new[] { row.HostBox, row.PortBox })
+            {
+                box.PasswordChar = hidden ? '*' : '\0';
+                box.IsReadOnly = hidden;
+                ToolTip.SetTip(box, hidden
+                    ? Localization.T("header.hide_ip_tip_on")
+                    : Localization.T("header.hide_ip_tip_off"));
+            }
         }
     }
 
