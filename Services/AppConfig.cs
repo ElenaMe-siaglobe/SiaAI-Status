@@ -86,6 +86,14 @@ public sealed class AppConfig
     [JsonIgnore]
     public double UiScale => Math.Clamp(Zoom * (FontSize / 20.0), 0.7, 1.7);
 
+    /// <summary>K = выбранный шрифт / 20. От K масштабируется вся типографика.</summary>
+    [JsonIgnore]
+    public double FontScale => Math.Clamp(FontSize, 14, 32) / 20.0;
+
+    /// <summary>Только геометрический масштаб окна из «Масштаб, %». Шрифт им не управляется.</summary>
+    [JsonIgnore]
+    public double UiZoom => Math.Clamp(Zoom, 0.8, 1.4);
+
     /// Имя этого места — его видно на другом конце.
     public string Machine { get; set; } = "Работа";
 

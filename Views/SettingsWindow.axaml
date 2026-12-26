@@ -13,42 +13,43 @@
         ExtendClientAreaToDecorationsHint="True"
         ExtendClientAreaTitleBarHeightHint="56"
         Background="{DynamicResource FlBgBrush}"
-        FontFamily="{DynamicResource FlUiFont}">
+        FontFamily="{DynamicResource FlUiFont}"
+        FontSize="{DynamicResource FlFontBase}">
 
   <Window.Styles>
     <Style Selector="TextBlock">
       <Setter Property="Foreground" Value="{DynamicResource FlTextBrush}"/>
     </Style>
     <Style Selector="TextBlock.cardTitle">
-      <Setter Property="FontSize" Value="15"/>
+      <Setter Property="FontSize" Value="{DynamicResource FlFontH2}"/>
       <Setter Property="FontWeight" Value="Bold"/>
       <Setter Property="Foreground" Value="{DynamicResource FlTextBrush}"/>
     </Style>
     <Style Selector="TextBlock.caption">
-      <Setter Property="FontSize" Value="12"/>
+      <Setter Property="FontSize" Value="{DynamicResource FlFontCaption}"/>
       <Setter Property="FontWeight" Value="Bold"/>
-      <Setter Property="Foreground" Value="{DynamicResource FlMutedBrush}"/>
+      <Setter Property="Foreground" Value="{DynamicResource FlTextBrush}"/>
     </Style>
     <Style Selector="TextBlock.small">
-      <Setter Property="FontSize" Value="12.5"/>
-      <Setter Property="Foreground" Value="{DynamicResource FlMutedBrush}"/>
+      <Setter Property="FontSize" Value="{DynamicResource FlFontSmall}"/>
+      <Setter Property="Foreground" Value="{DynamicResource FlTextBrush}"/>
       <Setter Property="TextWrapping" Value="Wrap"/>
     </Style>
     <Style Selector="TextBlock.value">
-      <Setter Property="FontSize" Value="13"/>
+      <Setter Property="FontSize" Value="{DynamicResource FlFontControl}"/>
       <Setter Property="Foreground" Value="{DynamicResource FlTextBrush}"/>
       <Setter Property="TextWrapping" Value="Wrap"/>
       <Setter Property="VerticalAlignment" Value="Center"/>
     </Style>
     <Style Selector="TextBlock.valueMono">
       <Setter Property="FontFamily" Value="{DynamicResource FlMonoFont}"/>
-      <Setter Property="FontSize" Value="12.5"/>
+      <Setter Property="FontSize" Value="{DynamicResource FlFontControl}"/>
       <Setter Property="Foreground" Value="{DynamicResource FlTextBrush}"/>
       <Setter Property="TextWrapping" Value="Wrap"/>
       <Setter Property="VerticalAlignment" Value="Center"/>
     </Style>
     <Style Selector="TextBlock.aboutLine">
-      <Setter Property="FontSize" Value="12.5"/>
+      <Setter Property="FontSize" Value="{DynamicResource FlFontSmall}"/>
       <Setter Property="Foreground" Value="{DynamicResource FlTextBrush}"/>
       <Setter Property="VerticalAlignment" Value="Center"/>
     </Style>
@@ -59,7 +60,7 @@
       <Setter Property="BorderThickness" Value="2"/>
       <Setter Property="CornerRadius" Value="{DynamicResource FlButtonRadius}"/>
       <Setter Property="Padding" Value="14,8"/>
-      <Setter Property="FontSize" Value="13"/>
+      <Setter Property="FontSize" Value="{DynamicResource FlFontControl}"/>
       <Setter Property="FontWeight" Value="SemiBold"/>
       <Setter Property="MinHeight" Value="36"/>
       <Setter Property="Cursor" Value="Hand"/>
@@ -77,7 +78,7 @@
       <Setter Property="Padding" Value="0"/>
       <Setter Property="MinHeight" Value="0"/>
       <Setter Property="Foreground" Value="{DynamicResource FlAccentBrush}"/>
-      <Setter Property="FontSize" Value="12.5"/>
+      <Setter Property="FontSize" Value="{DynamicResource FlFontFooter}"/>
       <Setter Property="FontWeight" Value="SemiBold"/>
       <Setter Property="Cursor" Value="Hand"/>
     </Style>
@@ -97,7 +98,7 @@
     </Style>
     <Style Selector="Button.sysBtn TextBlock">
       <Setter Property="Foreground" Value="{DynamicResource FlHeaderTextBrush}"/>
-      <Setter Property="FontSize" Value="14"/>
+      <Setter Property="FontSize" Value="{DynamicResource FlFontControl}"/>
       <Setter Property="HorizontalAlignment" Value="Center"/>
       <Setter Property="VerticalAlignment" Value="Center"/>
     </Style>
@@ -119,7 +120,7 @@
     <Style Selector="CheckBox">
       <Setter Property="CornerRadius" Value="{DynamicResource FlButtonRadius}"/>
       <Setter Property="Foreground" Value="{DynamicResource FlTextBrush}"/>
-      <Setter Property="FontSize" Value="13.5"/>
+      <Setter Property="FontSize" Value="{DynamicResource FlFontControl}"/>
       <Setter Property="Cursor" Value="Hand"/>
     </Style>
     <Style Selector="CheckBox /template/ Border#NormalRectangle">
@@ -136,7 +137,7 @@
           <controls:LogoMark Width="28" Height="28"
                              Plate="{DynamicResource FlAccentBrush}"
                              Glyph="{DynamicResource FlLogoTextBrush}"/>
-          <TextBlock loc:Loc.Key="settings.window_title" FontSize="17" FontWeight="Bold"
+          <TextBlock loc:Loc.Key="settings.window_title" FontSize="{DynamicResource FlFontHeaderTitle}" FontWeight="Bold"
                      Foreground="{DynamicResource FlHeaderTextBrush}" VerticalAlignment="Center"/>
         </StackPanel>
         <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,2,0">
@@ -249,7 +250,7 @@
                   <controls:LogoMark Width="34" Height="34"
                                      Plate="{DynamicResource FlAccentBrush}"
                                      Glyph="{DynamicResource FlLogoTextBrush}"/>
-                  <TextBlock loc:Loc.Key="app.name" FontSize="17" FontWeight="Bold"
+                  <TextBlock loc:Loc.Key="app.name" FontSize="{DynamicResource FlFontHeaderTitle}" FontWeight="Bold"
                              Foreground="{DynamicResource FlTextBrush}" VerticalAlignment="Center"/>
                 </StackPanel>
                 <Border Grid.Column="1" Background="{DynamicResource FlPanelAltBrush}"

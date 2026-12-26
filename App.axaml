@@ -14,7 +14,7 @@
       <Setter Property="BorderBrush" Value="{DynamicResource FlLineStrongBrush}"/>
       <Setter Property="BorderThickness" Value="1.5"/>
       <Setter Property="CornerRadius" Value="{DynamicResource FlButtonRadius}"/>
-      <Setter Property="FontSize" Value="15"/>
+      <Setter Property="FontSize" Value="{DynamicResource FlFontControl}"/>
       <Setter Property="Padding" Value="10,6"/>
       <Setter Property="MinHeight" Value="36"/>
     </Style>
@@ -25,7 +25,7 @@
     <!-- Галочка в цветах активной темы: Accent-заливка и контрастная FlLogoFgBrush. -->
     <Style Selector="CheckBox">
       <Setter Property="Foreground" Value="{DynamicResource FlTextBrush}"/>
-      <Setter Property="FontSize" Value="15"/>
+      <Setter Property="FontSize" Value="{DynamicResource FlFontControl}"/>
       <Setter Property="Cursor" Value="Hand"/>
       <Setter Property="Template">
         <ControlTemplate>

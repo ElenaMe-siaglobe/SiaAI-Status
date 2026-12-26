@@ -69,6 +69,10 @@ The program is released only through **SiaPublish**. The file `build.json` is th
 
 Running requires **.NET 10 Desktop Runtime (x64)** — the build is not self-contained. The installed archive already contains `themes/` and `lang/`; `config.json` and `build.json` are not part of the repository or archive.
 
+### Typography driven by the settings base font
+
+The main window and settings window contain no hardcoded tiny `FontSize` values: every size is a `FlFont*` dynamic resource recalculated from the base font chosen in settings as **K = FontSize / 20**. At the 20 px base, body text is 20 px, inputs and buttons 18 px, dark captions 16 px, the log 18 px and the large status 42 px. At 24 px the entire hierarchy grows by exactly 1.2; at 18 px by 0.9. The status toast uses the same tokens. Interface Zoom controls window geometry only and never multiplies fonts a second time. Explanatory text under card headings uses saturated `FlTextBrush`, not muted grey.
+
 License — [MIT](LICENSE). Author — Elena Me, SiaGlobe.
 
 Showcase: [showcase/](showcase/) — RU/EN/ZH passports, previews and screenshots.

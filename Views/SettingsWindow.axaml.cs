@@ -82,10 +82,13 @@ public partial class SettingsWindow : Window
 
     private void ApplyScale()
     {
-        var scale = StatusService.Current.Config.UiScale;
-        SettingsScaleHost.LayoutTransform = Math.Abs(scale - 1.0) < 0.001
+        var cfg = StatusService.Current.Config;
+        UiTypography.Apply(cfg.FontSize);
+        var scale = cfg.UiScale;
+        var zoom = cfg.UiZoom;
+        SettingsScaleHost.LayoutTransform = Math.Abs(zoom - 1.0) < 0.001
             ? null
-            : new ScaleTransform(scale, scale);
+            : new ScaleTransform(zoom, zoom);
 
         // UI scale меняет только содержимое ниже заголовка. Высоту окна ведём за ним:
         // при 80% не остаётся вытянутого пустого низа, а на 100–140% форма не вылезает за экран.

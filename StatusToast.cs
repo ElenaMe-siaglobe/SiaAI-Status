@@ -46,13 +46,11 @@ public sealed class StatusToast : Window
         Background = Brushes.Transparent;
         TransparencyLevelHint = new[] { WindowTransparencyLevel.Transparent };
 
-        _status.FontSize = 22;
         _status.FontWeight = FontWeight.Black;
         _status.TextWrapping = TextWrapping.NoWrap;
         _status.TextTrimming = TextTrimming.CharacterEllipsis;
         _status.VerticalAlignment = VerticalAlignment.Center;
 
-        _channel.FontSize = 16;
         _channel.FontWeight = FontWeight.Bold;
         _channel.TextWrapping = TextWrapping.NoWrap;
         _channel.TextTrimming = TextTrimming.CharacterEllipsis;
@@ -94,6 +92,9 @@ public sealed class StatusToast : Window
     private void ApplyTheme()
     {
         var theme = ThemeManager.Current;
+        // Тост — тоже часть интерфейса: его текст следует той же базе FontSize/20.
+        _status.FontSize = UiTypography.Px(24);
+        _channel.FontSize = UiTypography.Px(18);
         var semantic = _working ? theme.Green : theme.Alarm;
         var border = Parse(semantic, _working ? "#22C55E" : "#EF4444");
         _status.Foreground = new SolidColorBrush(border);

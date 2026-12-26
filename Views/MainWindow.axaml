@@ -12,30 +12,31 @@
         ExtendClientAreaToDecorationsHint="True"
         ExtendClientAreaTitleBarHeightHint="64"
         Background="{DynamicResource FlBgBrush}"
-        FontFamily="{DynamicResource FlUiFont}">
+        FontFamily="{DynamicResource FlUiFont}"
+        FontSize="{DynamicResource FlFontBase}">
 
   <Window.Styles>
     <Style Selector="TextBlock">
       <Setter Property="Foreground" Value="{DynamicResource FlTextBrush}"/>
     </Style>
     <Style Selector="TextBlock.h1">
-      <Setter Property="FontSize" Value="22"/>
+      <Setter Property="FontSize" Value="{DynamicResource FlFontH1}"/>
       <Setter Property="FontWeight" Value="Bold"/>
       <Setter Property="Foreground" Value="{DynamicResource FlTextBrush}"/>
     </Style>
     <Style Selector="TextBlock.h2">
-      <Setter Property="FontSize" Value="15"/>
+      <Setter Property="FontSize" Value="{DynamicResource FlFontH2}"/>
       <Setter Property="FontWeight" Value="Bold"/>
       <Setter Property="Foreground" Value="{DynamicResource FlTextBrush}"/>
     </Style>
     <Style Selector="TextBlock.caption">
-      <Setter Property="FontSize" Value="12"/>
+      <Setter Property="FontSize" Value="{DynamicResource FlFontCaption}"/>
       <Setter Property="FontWeight" Value="Bold"/>
       <Setter Property="Foreground" Value="{DynamicResource FlTextBrush}"/>
     </Style>
     <Style Selector="TextBlock.small">
-      <Setter Property="FontSize" Value="12.5"/>
-      <Setter Property="Foreground" Value="{DynamicResource FlMutedBrush}"/>
+      <Setter Property="FontSize" Value="{DynamicResource FlFontSmall}"/>
+      <Setter Property="Foreground" Value="{DynamicResource FlTextBrush}"/>
       <Setter Property="TextWrapping" Value="Wrap"/>
     </Style>
     <Style Selector="TextBlock.small.ok">
@@ -45,7 +46,7 @@
       <Setter Property="Foreground" Value="{DynamicResource FlAlarmBrush}"/>
     </Style>
     <Style Selector="TextBlock.status">
-      <Setter Property="FontSize" Value="42"/>
+      <Setter Property="FontSize" Value="{DynamicResource FlFontStatus}"/>
       <Setter Property="FontWeight" Value="Bold"/>
       <Setter Property="Foreground" Value="{DynamicResource FlAlarmBrush}"/>
       <Setter Property="HorizontalAlignment" Value="Left"/>
@@ -65,7 +66,7 @@
       <Setter Property="BorderThickness" Value="2"/>
       <Setter Property="CornerRadius" Value="{DynamicResource FlButtonRadius}"/>
       <Setter Property="Padding" Value="14,8"/>
-      <Setter Property="FontSize" Value="13.5"/>
+      <Setter Property="FontSize" Value="{DynamicResource FlFontControl}"/>
       <Setter Property="FontWeight" Value="SemiBold"/>
       <Setter Property="MinHeight" Value="38"/>
       <Setter Property="Cursor" Value="Hand"/>
@@ -88,7 +89,7 @@
       <Setter Property="MinHeight" Value="38"/>
       <Setter Property="HorizontalContentAlignment" Value="Center"/>
       <Setter Property="VerticalContentAlignment" Value="Center"/>
-      <Setter Property="FontSize" Value="18"/>
+      <Setter Property="FontSize" Value="{DynamicResource FlFontControl}"/>
     </Style>
     <Style Selector="Button.primary">
       <Setter Property="Background" Value="{DynamicResource FlPrimaryBgBrush}"/>
@@ -97,7 +98,7 @@
       <Setter Property="BorderThickness" Value="2"/>
       <Setter Property="CornerRadius" Value="{DynamicResource FlButtonRadius}"/>
       <Setter Property="Padding" Value="20,9"/>
-      <Setter Property="FontSize" Value="14.5"/>
+      <Setter Property="FontSize" Value="{DynamicResource FlFontControl}"/>
       <Setter Property="FontWeight" Value="Bold"/>
       <Setter Property="MinHeight" Value="42"/>
       <Setter Property="Cursor" Value="Hand"/>
@@ -116,7 +117,7 @@
       <Setter Property="BorderThickness" Value="1.5"/>
       <Setter Property="CornerRadius" Value="{DynamicResource FlButtonRadius}"/>
       <Setter Property="Padding" Value="12,6"/>
-      <Setter Property="FontSize" Value="13"/>
+      <Setter Property="FontSize" Value="{DynamicResource FlFontHeaderSub}"/>
       <Setter Property="FontWeight" Value="Bold"/>
       <Setter Property="Cursor" Value="Hand"/>
     </Style>
@@ -138,7 +139,7 @@
       <Setter Property="BorderThickness" Value="1.5"/>
       <Setter Property="CornerRadius" Value="{DynamicResource FlButtonRadius}"/>
       <Setter Property="Padding" Value="9,5"/>
-      <Setter Property="FontSize" Value="12"/>
+      <Setter Property="FontSize" Value="{DynamicResource FlFontHeaderSub}"/>
       <Setter Property="FontWeight" Value="Bold"/>
       <Setter Property="MinHeight" Value="30"/>
       <Setter Property="Cursor" Value="Hand"/>
@@ -166,7 +167,7 @@
     </Style>
     <Style Selector="Button.headerIcon TextBlock">
       <Setter Property="FontFamily" Value="Segoe MDL2 Assets"/>
-      <Setter Property="FontSize" Value="19"/>
+      <Setter Property="FontSize" Value="{DynamicResource FlFontH2}"/>
       <Setter Property="Foreground" Value="{DynamicResource FlHeaderTextBrush}"/>
       <Setter Property="HorizontalAlignment" Value="Center"/>
       <Setter Property="VerticalAlignment" Value="Center"/>
@@ -196,7 +197,7 @@
     </Style>
     <Style Selector="Button.sysBtn TextBlock">
       <Setter Property="Foreground" Value="{DynamicResource FlHeaderTextBrush}"/>
-      <Setter Property="FontSize" Value="14"/>
+      <Setter Property="FontSize" Value="{DynamicResource FlFontControl}"/>
       <Setter Property="HorizontalAlignment" Value="Center"/>
       <Setter Property="VerticalAlignment" Value="Center"/>
     </Style>
@@ -215,7 +216,7 @@
       <Setter Property="Padding" Value="0"/>
       <Setter Property="MinHeight" Value="0"/>
       <Setter Property="Foreground" Value="{DynamicResource FlAccentBrush}"/>
-      <Setter Property="FontSize" Value="12.5"/>
+      <Setter Property="FontSize" Value="{DynamicResource FlFontFooter}"/>
       <Setter Property="FontWeight" Value="SemiBold"/>
       <Setter Property="Cursor" Value="Hand"/>
     </Style>
@@ -230,7 +231,7 @@
       <Setter Property="BorderThickness" Value="1.5"/>
       <Setter Property="CornerRadius" Value="{DynamicResource FlButtonRadius}"/>
       <Setter Property="Padding" Value="18,12"/>
-      <Setter Property="FontSize" Value="15"/>
+      <Setter Property="FontSize" Value="{DynamicResource FlFontBase}"/>
       <Setter Property="FontWeight" Value="Bold"/>
       <Setter Property="HorizontalAlignment" Value="Stretch"/>
       <Setter Property="HorizontalContentAlignment" Value="Center"/>
@@ -256,7 +257,7 @@
       <Setter Property="BorderThickness" Value="2"/>
       <Setter Property="CornerRadius" Value="{DynamicResource FlButtonRadius}"/>
       <Setter Property="Padding" Value="10,7"/>
-      <Setter Property="FontSize" Value="13.5"/>
+      <Setter Property="FontSize" Value="{DynamicResource FlFontControl}"/>
       <Setter Property="MinHeight" Value="38"/>
       <Setter Property="SelectionBrush" Value="{DynamicResource FlSelectionBrush}"/>
       <Setter Property="CaretBrush" Value="{DynamicResource FlAccentBrush}"/>
@@ -287,14 +288,15 @@
             Background="{DynamicResource FlHeaderBrush}"
             BorderBrush="{DynamicResource FlLineBrush}" BorderThickness="0,0,0,1">
       <Grid ColumnDefinitions="*,Auto,*" Margin="6,0,0,0">
-        <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="10" Margin="8,0,0,0" VerticalAlignment="Center">
+        <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="8" Margin="6,0,0,0" VerticalAlignment="Center">
           <controls:LogoMark Width="28" Height="28"
                              Plate="{DynamicResource FlAccentBrush}"
                              Glyph="{DynamicResource FlLogoTextBrush}"/>
-          <TextBlock loc:Loc.Key="app.name" FontSize="17" FontWeight="Bold"
+          <TextBlock loc:Loc.Key="app.name" FontSize="{DynamicResource FlFontHeaderTitle}" FontWeight="Bold"
                      Foreground="{DynamicResource FlHeaderTextBrush}" VerticalAlignment="Center"/>
-          <TextBlock x:Name="HeaderSubtitleText" FontSize="12"
-                     Foreground="{DynamicResource FlHeaderTextBrush}" Opacity="0.78" VerticalAlignment="Center"/>
+          <TextBlock x:Name="HeaderSubtitleText" FontSize="{DynamicResource FlFontHeaderSub}"
+                     Foreground="{DynamicResource FlHeaderTextBrush}" Opacity="0.78" VerticalAlignment="Center"
+                     TextTrimming="CharacterEllipsis"/>
         </StackPanel>
 
         <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
@@ -376,7 +378,7 @@
                         BorderBrush="{DynamicResource FlLineBrush}" BorderThickness="1"
                         CornerRadius="{DynamicResource FlButtonRadius}" Padding="16,9" MaxWidth="520">
                   <!-- Провайдер и модель — одной строкой: DeepSeek Harness · deepseek-flash. -->
-                  <TextBlock x:Name="ChannelBadgeLine" FontSize="20" FontWeight="Bold"
+                  <TextBlock x:Name="ChannelBadgeLine" FontSize="{DynamicResource FlFontBadge}" FontWeight="Bold"
                              TextWrapping="NoWrap" TextTrimming="CharacterEllipsis"
                              Foreground="{DynamicResource FlTextBrush}"/>
                 </Border>
@@ -394,7 +396,7 @@
                                 Accent="{DynamicResource FlAccentBrush}">
               <StackPanel Margin="18,14,18,16" Spacing="6">
                 <TextBlock Classes="caption" loc:Loc.Key="message.from_source"/>
-                <TextBlock x:Name="TestMessageText" FontSize="22" FontWeight="Bold" TextWrapping="Wrap"
+                <TextBlock x:Name="TestMessageText" FontSize="{DynamicResource FlFontH1}" FontWeight="Bold" TextWrapping="Wrap"
                            Foreground="{DynamicResource FlTextBrush}"/>
                 <TextBlock x:Name="TestMessageMeta" Classes="small"/>
               </StackPanel>
@@ -402,7 +404,7 @@
 
             <!-- Роль: один крупный ComboBox темы. Показывает только активный режим и место. -->
             <ComboBox x:Name="RoleCombo" Grid.Row="2" HorizontalAlignment="Left" Width="440"
-                      MinHeight="54" Padding="16,10" FontSize="20" FontWeight="SemiBold"
+                      MinHeight="54" Padding="16,10" FontSize="{DynamicResource FlFontBase}" FontWeight="SemiBold"
                       SelectionChanged="OnRoleSelectionChanged"/>
 
             <!-- Settings of the selected role -->
@@ -439,7 +441,7 @@
                           </Grid>
                           <StackPanel x:Name="ReceiverRowsPanel" Spacing="6"/>
                           <Button Classes="tool" Click="OnAddReceiverClick" HorizontalAlignment="Left"
-                                  Padding="12,5" MinHeight="34" FontSize="13"
+                                  Padding="12,5" MinHeight="34" FontSize="{DynamicResource FlFontCaption}"
                                   loc:Loc.Key="source.add_receiver"/>
                         </StackPanel>
                       </Border>
@@ -448,7 +450,7 @@
                     </StackPanel>
                     <!-- Четыре параметра отправки — один горизонтальный ряд на всю ширину:
                          короткие числовые поля компактны, сообщение и ползунок — основные. -->
-                    <Grid ColumnDefinitions="100,190,2*,1.45*" ColumnSpacing="12">
+                    <Grid ColumnDefinitions="Auto,Auto,2*,1.45*" ColumnSpacing="12">
                       <StackPanel Grid.Column="0" Spacing="4">
                         <TextBlock Classes="caption" loc:Loc.Key="common.interval"/>
                         <TextBox x:Name="IntervalBox"/>
@@ -465,7 +467,7 @@
                         <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
                           <TextBlock Grid.Column="0" Classes="caption" loc:Loc.Key="source.hold"/>
                           <TextBlock Grid.Column="1" x:Name="HoldValueText" HorizontalAlignment="Right"
-                                     FontSize="14" FontWeight="Bold" Foreground="{DynamicResource FlAccentBrush}"/>
+                                     FontSize="{DynamicResource FlFontControl}" FontWeight="Bold" Foreground="{DynamicResource FlAccentBrush}"/>
                         </Grid>
                         <Slider x:Name="HoldSlider" Classes="aged" Minimum="0" Maximum="10"
                                 TickFrequency="1" IsSnapToTickEnabled="True"/>
@@ -535,12 +537,12 @@
                 <Grid Margin="18,14,18,16" RowDefinitions="Auto,*" RowSpacing="8">
                   <Grid ColumnDefinitions="*,Auto">
                     <TextBlock Classes="h2" loc:Loc.Key="log.title"/>
-                    <Button Grid.Column="1" Classes="tool" Click="OnClearLogClick" Padding="10,5" MinHeight="30" FontSize="12" loc:Loc.Key="ui.clear"/>
+                    <Button Grid.Column="1" Classes="tool" Click="OnClearLogClick" Padding="10,5" MinHeight="30" FontSize="{DynamicResource FlFontFooter}" loc:Loc.Key="ui.clear"/>
                   </Grid>
                   <Border Grid.Row="1" Background="{DynamicResource FlInputBgBrush}" BorderBrush="{DynamicResource FlLineBrush}"
                           BorderThickness="1" CornerRadius="{DynamicResource FlButtonRadius}" Padding="2">
                     <TextBox x:Name="LogBox" IsReadOnly="True" AcceptsReturn="True" TextWrapping="Wrap"
-                             FontFamily="{DynamicResource FlMonoFont}" FontSize="12.5" Height="170"
+                             FontFamily="{DynamicResource FlMonoFont}" FontSize="{DynamicResource FlFontLog}" Height="170"
                              Background="Transparent" BorderThickness="0" Padding="6,4"/>
                   </Border>
                 </Grid>
@@ -565,7 +567,7 @@
           <Ellipse x:Name="FooterDot" Classes="footerDot"/>
           <TextBlock x:Name="FooterStateText" Classes="small" VerticalAlignment="Center"/>
           <TextBlock Text="•" Classes="small" VerticalAlignment="Center"/>
-          <TextBlock x:Name="FooterVersionText" FontFamily="{DynamicResource FlMonoFont}" FontSize="12.5"
+          <TextBlock x:Name="FooterVersionText" FontFamily="{DynamicResource FlMonoFont}" FontSize="{DynamicResource FlFontFooter}"
                      FontWeight="Bold" Foreground="{DynamicResource FlAccentBrush}" VerticalAlignment="Center"/>
         </StackPanel>
       </Grid>

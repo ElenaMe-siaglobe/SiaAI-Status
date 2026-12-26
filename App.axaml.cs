@@ -50,6 +50,7 @@ public partial class App : Application
             var catalog = ThemeCatalog.Load(Path.Combine(AppContext.BaseDirectory, "themes"), Logger);
             ThemeManager.Initialize(catalog);
             ThemeManager.Apply(ThemeManager.Resolve(cfg.Theme));
+            UiTypography.Apply(cfg.FontSize);
         }
         catch (Exception ex)
         {

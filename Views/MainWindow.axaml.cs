@@ -132,10 +132,14 @@ public partial class MainWindow : Window
     /// <summary>Пересчитать масштаб после смены шрифта/зума в окне настроек.</summary>
     public void ApplyScale()
     {
-        var scale = StatusService.Current.Config.UiScale;
-        ScaleHost.LayoutTransform = Math.Abs(scale - 1.0) < 0.001
+        var cfg = StatusService.Current.Config;
+        // Типографика живёт в динамических ресурсах FlFont* от FontSize/20;
+        // LayoutTransform здесь — только геометрический масштаб Zoom.
+        UiTypography.Apply(cfg.FontSize);
+        var zoom = cfg.UiZoom;
+        ScaleHost.LayoutTransform = Math.Abs(zoom - 1.0) < 0.001
             ? null
-            : new ScaleTransform(scale, scale);
+            : new ScaleTransform(zoom, zoom);
     }
 
     private void LoadConfigIntoForm()
@@ -404,8 +408,8 @@ public partial class MainWindow : Window
             else
             {
                 RoleCombo.Items.Clear();
-                RoleCombo.Items.Add(new ComboBoxItem { Content = Label("role.source"), Tag = "source", FontSize = 20, FontWeight = FontWeight.SemiBold });
-                RoleCombo.Items.Add(new ComboBoxItem { Content = Label("role.receiver"), Tag = "receiver", FontSize = 20, FontWeight = FontWeight.SemiBold });
+                RoleCombo.Items.Add(new ComboBoxItem { Content = Label("role.source"), Tag = "source", FontWeight = FontWeight.SemiBold });
+                RoleCombo.Items.Add(new ComboBoxItem { Content = Label("role.receiver"), Tag = "receiver", FontWeight = FontWeight.SemiBold });
             }
             RoleCombo.SelectedIndex = cfg.Mode == "receiver" ? 1 : 0;
             _roleComboPlace = cfg.Machine ?? "";
