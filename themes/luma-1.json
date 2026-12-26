@@ -11,6 +11,7 @@
     "panel_alt": "#FFF3E4",
     "line": "#F0DFC4",
     "line_strong": "#E6CFA8",
+    "border_block": "#BFA475",
     "text": "#241B14",
     "muted": "#544131",
     "accent": "#FF8A3D",
@@ -53,6 +54,7 @@
     "slider_track_thickness": 14,
     "slider_thumb_size": 26,
     "card_border_thickness": 2,
+    "window_border_thickness": 1.5,
     "grid_step": 24
   },
   "progress": {

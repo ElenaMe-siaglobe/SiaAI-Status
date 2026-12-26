@@ -7,6 +7,63 @@
     <FluentTheme />
     <StyleInclude Source="avares://Avalonia.Controls.ColorPicker/Themes/Fluent/Fluent.xaml"/>
 
+    <!-- Канон SiaBlank / SiaDeskClient: ComboBox темы вместо системного вида. -->
+    <Style Selector="ComboBox">
+      <Setter Property="Background" Value="{DynamicResource FlInputBgBrush}"/>
+      <Setter Property="Foreground" Value="{DynamicResource FlTextBrush}"/>
+      <Setter Property="BorderBrush" Value="{DynamicResource FlLineStrongBrush}"/>
+      <Setter Property="BorderThickness" Value="1.5"/>
+      <Setter Property="CornerRadius" Value="{DynamicResource FlButtonRadius}"/>
+      <Setter Property="FontSize" Value="15"/>
+      <Setter Property="Padding" Value="10,6"/>
+      <Setter Property="MinHeight" Value="36"/>
+    </Style>
+    <Style Selector="ComboBox:pointerover /template/ Border#Background">
+      <Setter Property="BorderBrush" Value="{DynamicResource FlAccentBrush}"/>
+      <Setter Property="Background" Value="{DynamicResource FlInputBgBrush}"/>
+    </Style>
+    <!-- Галочка в цветах активной темы: Accent-заливка и контрастная FlLogoFgBrush. -->
+    <Style Selector="CheckBox">
+      <Setter Property="Foreground" Value="{DynamicResource FlTextBrush}"/>
+      <Setter Property="FontSize" Value="15"/>
+      <Setter Property="Cursor" Value="Hand"/>
+      <Setter Property="Template">
+        <ControlTemplate>
+          <Grid Background="Transparent" ColumnDefinitions="Auto,*">
+            <Border Name="Box" Width="24" Height="24"
+                    CornerRadius="{DynamicResource FlButtonRadius}"
+                    BorderThickness="2"
+                    BorderBrush="{DynamicResource FlLineStrongBrush}"
+                    Background="{DynamicResource FlInputBgBrush}"
+                    VerticalAlignment="Center">
+              <Path Name="Check" Data="M 3,9 L 9,15 L 21,3"
+                    Stroke="{DynamicResource FlLogoFgBrush}" StrokeThickness="3"
+                    StrokeLineCap="Round" StrokeJoin="Round" IsVisible="False"
+                    Width="16" Height="16" Stretch="Uniform"
+                    HorizontalAlignment="Center" VerticalAlignment="Center"/>
+            </Border>
+            <ContentPresenter Grid.Column="1" Margin="10,0,0,0" VerticalAlignment="Center"
+                              Content="{TemplateBinding Content}"
+                              ContentTemplate="{TemplateBinding ContentTemplate}"/>
+          </Grid>
+        </ControlTemplate>
+      </Setter>
+    </Style>
+    <Style Selector="CheckBox:checked /template/ Path#Check">
+      <Setter Property="IsVisible" Value="True"/>
+    </Style>
+    <Style Selector="CheckBox:checked /template/ Border#Box">
+      <Setter Property="Background" Value="{DynamicResource FlAccentBrush}"/>
+      <Setter Property="BorderBrush" Value="{DynamicResource FlAccentBrush}"/>
+    </Style>
+    <Style Selector="CheckBox:pointerover /template/ Border#Box">
+      <Setter Property="BorderBrush" Value="{DynamicResource FlAccentBrush}"/>
+    </Style>
+    <Style Selector="CheckBox:checked:pointerover /template/ Border#Box">
+      <Setter Property="Background" Value="{DynamicResource FlAccentHoverBrush}"/>
+      <Setter Property="BorderBrush" Value="{DynamicResource FlAccentHoverBrush}"/>
+    </Style>
+
     <!-- Эталон SiaVolumeControl: собственный Slider вместо Fluent.
          Дорожка — один ровный отрезок цвета slider_track без заливки до бегунка;
          бегунок — акцентная фигура размера slider_thumb_size с рамкой цвета panel. -->

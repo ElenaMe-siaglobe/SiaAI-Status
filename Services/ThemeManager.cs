@@ -71,6 +71,8 @@ public static class ThemeManager
         r["FlPrimaryHoverBgBrush"] = Brush(palette.PrimaryHoverBg);
         r["FlPrimaryHoverBorderBrush"] = Brush(palette.PrimaryHoverBorder);
         r["FlLogoTextBrush"] = Brush(palette.LogoFg);
+        // Канонический токен галочек/значков на акценте — тот же logo_fg.
+        r["FlLogoFgBrush"] = Brush(palette.LogoFg);
         r["FlCardShadowBrush"] = string.IsNullOrWhiteSpace(palette.CardShadow)
             ? new SolidColorBrush(Colors.Transparent)
             : Brush(palette.CardShadow);

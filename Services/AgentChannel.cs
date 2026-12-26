@@ -11,7 +11,7 @@ public enum AgentChannelKind
     Paid
 }
 
-/// <summary>Готовые строки и цвета бейджа: программа и модель выводятся отдельными строками.</summary>
+/// <summary>Готовые строки и цвета бейджа: программа и модель выводятся одной строкой через ·.</summary>
 public sealed record ChannelBadgeView(string Text, string Program, string Model, string Background, string Foreground, string Hint, AgentChannelKind Kind);
 
 /// <summary>Бейдж активной программы. Имя программы берётся из источника активности,

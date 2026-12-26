@@ -12,14 +12,14 @@
 
 ## What it is
 
-One program, two roles — **Source** and **Receiver**. The role is selected by the horizontal switch in the middle of the window.
+One program, two roles — **Source** and **Receiver**. The role is chosen with one large theme-aware **ComboBox** on the left below the status; it shows only the active mode and place name, for example “Source · Work”.
 
 - **Source** takes the state only from the DeepSeek Harness activity plugin (`@local/dsh-activity-api`, `GET /activity`) — the same source that feeds the activity widget.
   - Together with the state the plugin reports the active `provider` and `model`; the source also sends a separate program identifier and name: `program=deepseek-harness`, `program_label=DeepSeek Harness`.
   - `busy=true` — a chat turn is running, status **"Working"**.
   - `busy=false` — the turn is definitely closed, status **"Not working"**.
   - The session file and its modification time are not used: while the model was thinking for a long time, the old method showed "answer ready" even though Harness was still working.
-- **Receiver** takes the status from the work PC, shows **"Working"** or **"Not working"**, and plays a sound and shows a toast when the state changes. The status card and the mini toast carry a two-line badge: the first line is the program name, the second is the model, for example **DeepSeek Harness** above `deepseek-v4.1-flash`. A long model name is not split in the middle.
+- **Receiver** takes the status from the work PC, shows **"Working"** or **"Not working"**, and plays a sound and shows a toast when the state changes. The large status is left-aligned in the card. To its right is a single-line badge with the program name and model, for example **DeepSeek Harness · deepseek-v4.1-flash**. A long model name is not split in the middle.
   - The program name comes from the activity source, not from `provider`. A gateway such as `opencode-go` is only a model provider inside DeepSeek Harness; it is never shown as the OpenCode program and never replaces the name of the working program.
   - Badge colour indicates only the channel type: emerald — local/free, orange — paid, neutral — no signal. The tooltip explains this on hover.
 
@@ -41,6 +41,7 @@ The receiver gets the text (`message`) and shows it as a separate card **"Messag
 - **Header**: logo, RU/EN/ZH language switch, themes, the "Addresses hidden/visible" button, update check through `SiaUpdater.exe`, settings gear and window buttons.
 - **Settings window**: "General", "Display" (text size, scale), "Tray and window", "About and developer". With Hide addresses and names on, config and log paths plus the API address are masked with dots; turning it off reveals them in full. The window height follows the interface scale: at 80 % it opens compactly around its content without a stretched empty bottom, and at larger scales it is limited by the monitor working area.
 - **Same as SiaVolumeControl**: "Display" is one full-width card with both sliders side by side in equal columns; "Tray and window" is a separate full-width card below it with two checkboxes side by side in equal columns. Sliders use `Slider.aged`: one flat track in `slider_track` with no fill up to the thumb, thickness `slider_track_thickness` (LUMA-1 14 px, VECTRA-9 8 px, KIBER-7 16 px), accent thumb `slider_thumb_size` (26 / 20 / 28 px) with a 2 px panel-colour border and radius from `button_radius`.
+- The source parameters Interval, Name of this place, Message text and Notification delay sit in one horizontal full-width row: short numeric fields are compact while the message and slider take most of the width. The delay uses the canonical `Slider.aged`: a flat `FlSliderTrackBrush` track without colour fill or tick marks, an accent thumb with a 2 px panel-colour border, and the value above the track on the right in accent bold text.
 - **Cards** `ThemeCard`, background grid, footer with showcase link and version.
 
 Settings are stored in `config.json` next to the exe (not included in the repository: it contains addresses and machine names of a particular machine).

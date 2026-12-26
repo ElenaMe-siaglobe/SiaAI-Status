@@ -31,7 +31,7 @@
     <Style Selector="TextBlock.caption">
       <Setter Property="FontSize" Value="12"/>
       <Setter Property="FontWeight" Value="Bold"/>
-      <Setter Property="Foreground" Value="{DynamicResource FlMutedBrush}"/>
+      <Setter Property="Foreground" Value="{DynamicResource FlTextBrush}"/>
     </Style>
     <Style Selector="TextBlock.small">
       <Setter Property="FontSize" Value="12.5"/>
@@ -48,9 +48,9 @@
       <Setter Property="FontSize" Value="42"/>
       <Setter Property="FontWeight" Value="Bold"/>
       <Setter Property="Foreground" Value="{DynamicResource FlAlarmBrush}"/>
-      <Setter Property="HorizontalAlignment" Value="Center"/>
+      <Setter Property="HorizontalAlignment" Value="Left"/>
       <Setter Property="VerticalAlignment" Value="Center"/>
-      <Setter Property="TextAlignment" Value="Center"/>
+      <Setter Property="TextAlignment" Value="Left"/>
       <Setter Property="Margin" Value="0,6,0,6"/>
     </Style>
     <Style Selector="TextBlock.status.working">
@@ -177,6 +177,13 @@
     <Style Selector="Button.headerIcon:pointerover TextBlock">
       <Setter Property="Foreground" Value="{DynamicResource FlAccentBrush}"/>
     </Style>
+    <!-- SiaGlobe.UI.Standard: пара приватности ICON-004-1 ↔ ICON-004-2.
+         Скрыто — акцентная подложка и перечёркнутый глаз; показано — текст темы. -->
+    <Style Selector="Button.maskToggle.active /template/ ContentPresenter">
+      <Setter Property="Background" Value="{DynamicResource FlAccentSoftBrush}"/>
+      <Setter Property="BorderBrush" Value="{DynamicResource FlAccentBrush}"/>
+      <Setter Property="BorderThickness" Value="1"/>
+    </Style>
     <Style Selector="Button.sysBtn">
       <Setter Property="Width" Value="46"/>
       <Setter Property="Height" Value="64"/>
@@ -262,15 +269,6 @@
       <Setter Property="BorderBrush" Value="{DynamicResource FlAccentBrush}"/>
       <Setter Property="Background" Value="{DynamicResource FlInputBgBrush}"/>
     </Style>
-    <Style Selector="CheckBox">
-      <Setter Property="CornerRadius" Value="{DynamicResource FlButtonRadius}"/>
-      <Setter Property="Foreground" Value="{DynamicResource FlTextBrush}"/>
-      <Setter Property="FontSize" Value="13.5"/>
-      <Setter Property="Cursor" Value="Hand"/>
-    </Style>
-    <Style Selector="CheckBox /template/ Border#NormalRectangle">
-      <Setter Property="CornerRadius" Value="{DynamicResource FlButtonRadius}"/>
-    </Style>
     <Style Selector="Slider">
       <Setter Property="Foreground" Value="{DynamicResource FlAccentBrush}"/>
       <Setter Property="Margin" Value="0,2,0,0"/>
@@ -316,11 +314,13 @@
         </StackPanel>
 
         <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="0" VerticalAlignment="Center" HorizontalAlignment="Right">
-          <Button x:Name="HideIpButton" Classes="headerIcon" Click="OnHideIpClick" VerticalAlignment="Center">
-            <Viewbox Width="24" Height="24"><Canvas Width="24" Height="24">
-              <Path Data="M3 3l18 18 M10.6 5.2A10.8 10.8 0 0 1 12 5c4.4 0 8 3.3 10 7-0.9 1.6-2.2 3.2-3.8 4.4 M6.3 6.3C4.2 7.8 2.8 10 2 12c2 3.7 5.6 7 10 7 1.5 0 3-.4 4.3-1 M9.9 9.9a3 3 0 0 0 4.2 4.2"
-                    Stroke="{DynamicResource FlHeaderTextBrush}" StrokeThickness="1.75" StrokeLineCap="Round" StrokeJoin="Round" Fill="Transparent"/>
-            </Canvas></Viewbox>
+          <Button x:Name="HideIpButton" Classes="headerIcon maskToggle" Click="OnHideIpClick" VerticalAlignment="Center">
+            <Viewbox Width="24" Height="24">
+              <!-- Одна кнопка приватности: ICON-004-1 скрыто ↔ ICON-004-2 показано. -->
+              <Path x:Name="PrivacyGlyph" Width="24" Height="24" Stretch="Uniform"
+                    Stroke="{DynamicResource FlHeaderTextBrush}" StrokeThickness="1.75"
+                    StrokeLineCap="Round" StrokeJoin="Round" Fill="Transparent"/>
+            </Viewbox>
           </Button>
           <Button Classes="headerIcon" Click="OnUpdateClick" loc:Loc.Tip="header.update_tip" VerticalAlignment="Center">
             <Viewbox Width="24" Height="24"><Canvas Width="24" Height="24">
@@ -369,20 +369,16 @@
                                 Radius="{DynamicResource FlCardRadius}"
                                 HudMode="{DynamicResource FlHudMode}"
                                 Accent="{DynamicResource FlAccentBrush}">
-              <Grid Margin="18,14,18,16">
-                <TextBlock x:Name="StatusText" Classes="status"/>
-                <Border x:Name="ChannelBadge" HorizontalAlignment="Right" VerticalAlignment="Center"
+              <Grid Margin="18,14,18,16" ColumnDefinitions="*,Auto" ColumnSpacing="18">
+                <TextBlock Grid.Column="0" x:Name="StatusText" Classes="status"/>
+                <Border Grid.Column="1" x:Name="ChannelBadge" HorizontalAlignment="Right" VerticalAlignment="Center"
                         Background="{DynamicResource FlChannelIdleBgBrush}"
                         BorderBrush="{DynamicResource FlLineBrush}" BorderThickness="1"
-                        CornerRadius="{DynamicResource FlButtonRadius}" Padding="14,8" MaxWidth="420">
-                  <StackPanel Spacing="1">
-                    <TextBlock x:Name="ChannelBadgeProgram" FontSize="20" FontWeight="Black"
-                               TextWrapping="NoWrap"
-                               Foreground="{DynamicResource FlChannelIdleFgBrush}"/>
-                    <TextBlock x:Name="ChannelBadgeModel" FontSize="17" FontWeight="Bold"
-                               TextWrapping="NoWrap"
-                               Foreground="{DynamicResource FlChannelIdleFgBrush}"/>
-                  </StackPanel>
+                        CornerRadius="{DynamicResource FlButtonRadius}" Padding="16,9" MaxWidth="520">
+                  <!-- Провайдер и модель — одной строкой: DeepSeek Harness · deepseek-flash. -->
+                  <TextBlock x:Name="ChannelBadgeLine" FontSize="20" FontWeight="Bold"
+                             TextWrapping="NoWrap" TextTrimming="CharacterEllipsis"
+                             Foreground="{DynamicResource FlTextBrush}"/>
                 </Border>
               </Grid>
             </controls:ThemeCard>
@@ -399,25 +395,15 @@
               <StackPanel Margin="18,14,18,16" Spacing="6">
                 <TextBlock Classes="caption" loc:Loc.Key="message.from_source"/>
                 <TextBlock x:Name="TestMessageText" FontSize="22" FontWeight="Bold" TextWrapping="Wrap"
-                           Foreground="{DynamicResource FlAccentBrush}"/>
+                           Foreground="{DynamicResource FlTextBrush}"/>
                 <TextBlock x:Name="TestMessageMeta" Classes="small"/>
               </StackPanel>
             </controls:ThemeCard>
 
-            <!-- Role choice: centered selection list -->
-            <controls:ThemeCard Grid.Row="2" HorizontalAlignment="Center"
-                                Fill="{DynamicResource FlPanelBrush}"
-                                Stroke="{DynamicResource FlLineBrush}"
-                                ShadowBrush="{DynamicResource FlCardShadowBrush}"
-                                StrokeThickness="{DynamicResource FlCardBorderThickness}"
-                                Radius="{DynamicResource FlCardRadius}"
-                                HudMode="{DynamicResource FlHudMode}"
-                                Accent="{DynamicResource FlAccentBrush}">
-              <StackPanel Margin="10" Orientation="Horizontal" Spacing="6">
-                <Button x:Name="SourceChoice" Classes="roleChoice active" Tag="source" Click="OnRoleClick" Width="210" loc:Loc.Key="role.source"/>
-                <Button x:Name="ReceiverChoice" Classes="roleChoice" Tag="receiver" Click="OnRoleClick" Width="210" loc:Loc.Key="role.receiver"/>
-              </StackPanel>
-            </controls:ThemeCard>
+            <!-- Роль: один крупный ComboBox темы. Показывает только активный режим и место. -->
+            <ComboBox x:Name="RoleCombo" Grid.Row="2" HorizontalAlignment="Left" Width="440"
+                      MinHeight="54" Padding="16,10" FontSize="20" FontWeight="SemiBold"
+                      SelectionChanged="OnRoleSelectionChanged"/>
 
             <!-- Settings of the selected role -->
             <controls:ThemeCard Grid.Row="3"
@@ -458,9 +444,11 @@
                         </StackPanel>
                       </Border>
                       <TextBlock Classes="small" loc:Loc.Key="source.receiver_url_hint"
-                                 Foreground="{DynamicResource FlAccentBrush}" FontWeight="SemiBold"/>
+                                 Foreground="{DynamicResource FlTextBrush}" FontWeight="SemiBold"/>
                     </StackPanel>
-                    <Grid ColumnDefinitions="170,260" ColumnSpacing="12">
+                    <!-- Четыре параметра отправки — один горизонтальный ряд на всю ширину:
+                         короткие числовые поля компактны, сообщение и ползунок — основные. -->
+                    <Grid ColumnDefinitions="100,190,2*,1.45*" ColumnSpacing="12">
                       <StackPanel Grid.Column="0" Spacing="4">
                         <TextBlock Classes="caption" loc:Loc.Key="common.interval"/>
                         <TextBox x:Name="IntervalBox"/>
@@ -469,18 +457,19 @@
                         <TextBlock Classes="caption" loc:Loc.Key="source.machine"/>
                         <TextBox x:Name="MachineBox"/>
                       </StackPanel>
-                    </Grid>
-                    <StackPanel Spacing="4">
-                      <TextBlock Classes="caption" loc:Loc.Key="source.test_message"/>
-                      <TextBox x:Name="TestMessageBox" MaxLength="200" loc:Loc.Placeholder="source.test_message_ph"/>
-                    </StackPanel>
-                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
-                      <StackPanel Grid.Column="0" Spacing="2">
-                        <TextBlock Classes="caption" loc:Loc.Key="source.hold"/>
-                        <Slider x:Name="HoldSlider" Minimum="0" Maximum="10" TickFrequency="1" IsSnapToTickEnabled="True"/>
+                      <StackPanel Grid.Column="2" Spacing="4">
+                        <TextBlock Classes="caption" loc:Loc.Key="source.test_message"/>
+                        <TextBox x:Name="TestMessageBox" MaxLength="200" loc:Loc.Placeholder="source.test_message_ph"/>
                       </StackPanel>
-                      <TextBlock x:Name="HoldValueText" Grid.Column="1" VerticalAlignment="Bottom"
-                                 FontSize="14" FontWeight="SemiBold" Foreground="{DynamicResource FlAccentBrush}"/>
+                      <StackPanel Grid.Column="3" Spacing="4">
+                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                          <TextBlock Grid.Column="0" Classes="caption" loc:Loc.Key="source.hold"/>
+                          <TextBlock Grid.Column="1" x:Name="HoldValueText" HorizontalAlignment="Right"
+                                     FontSize="14" FontWeight="Bold" Foreground="{DynamicResource FlAccentBrush}"/>
+                        </Grid>
+                        <Slider x:Name="HoldSlider" Classes="aged" Minimum="0" Maximum="10"
+                                TickFrequency="1" IsSnapToTickEnabled="True"/>
+                      </StackPanel>
                     </Grid>
                     <WrapPanel Orientation="Horizontal">
                       <Button Classes="primary" Click="OnSendNowClick" Margin="0,0,8,0" loc:Loc.Key="source.send"/>

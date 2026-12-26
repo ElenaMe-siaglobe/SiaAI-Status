@@ -35,6 +35,9 @@ public partial class MainWindow : Window
     private bool _loading = true;
     private bool _allowClose;
     private string _lastDefaultMessage = "";
+    private bool _syncingRoleCombo;
+    private string _roleComboPlace = "";
+    private string _roleComboLanguage = "";
     private readonly List<ReceiverAddressEditor> _receiverAddressRows = new();
 
     /// <summary>Контролы одной строки таблицы адресов приёмника.</summary>
@@ -77,6 +80,7 @@ public partial class MainWindow : Window
     private void OnThemeApplied(ThemePalette palette) => Dispatcher.UIThread.Post(() =>
     {
         UpdateThemeButtons();
+        UpdateHideIpButton();
         Refresh();
     });
 
@@ -85,6 +89,7 @@ public partial class MainWindow : Window
         Loc.Apply(this);
         UpdateLanguageButtons();
         UpdateThemeButtons();
+        PopulateRoleCombo(StatusService.Current.Config);
         UpdateHideIpButton();
         ApplySecrets();
         UpdateHoldLabel();
@@ -142,6 +147,7 @@ public partial class MainWindow : Window
         TrustedBox.Text = cfg.TrustedNetwork;
         IntervalBox.Text = cfg.IntervalSec.ToString();
         MachineBox.Text = cfg.Machine;
+        PopulateRoleCombo(cfg);
         _lastDefaultMessage = Localization.T("test.default");
         TestMessageBox.Text = _lastDefaultMessage;
         HoldSlider.Value = Math.Clamp(cfg.NotifyHoldSec, 0, 10);
@@ -339,6 +345,7 @@ public partial class MainWindow : Window
         RebuildReceiverRows(cfg);
         ApplySecrets();
         IntervalBox.Text = cfg.IntervalSec.ToString();
+        PopulateRoleCombo(cfg);
         UpdateHoldLabel();
         StatusService.Current.Start(cfg);
         Say(cfg.Mode == "receiver" ? Localization.T("settings.saved_receiver")
@@ -373,9 +380,49 @@ public partial class MainWindow : Window
         ApplyConfig();
     }
 
-    private void OnRoleClick(object? sender, RoutedEventArgs e)
+    /// <summary>Один крупный ComboBox роли вместо двух кнопок. Показывает только
+    /// активный режим и имя этого места: «Источник · Работа» / «Приёмник · Дом».</summary>
+    private void PopulateRoleCombo(AppConfig cfg)
     {
-        if (sender is Button { Tag: string mode }) SetMode(mode);
+        _syncingRoleCombo = true;
+        try
+        {
+            var place = (cfg.Machine ?? "").Trim();
+            string Label(string key)
+            {
+                var role = Localization.T(key);
+                return place.Length > 0 ? role + " · " + place : role;
+            }
+            // Обновляем подписи на месте: Clear() внутри SelectionChanged сбрасывает
+            // выбранное значение и показывает пустой ComboBox.
+            if (RoleCombo.ItemCount == 2 &&
+                RoleCombo.Items[0] is ComboBoxItem sourceItem && RoleCombo.Items[1] is ComboBoxItem receiverItem)
+            {
+                sourceItem.Content = Label("role.source");
+                receiverItem.Content = Label("role.receiver");
+            }
+            else
+            {
+                RoleCombo.Items.Clear();
+                RoleCombo.Items.Add(new ComboBoxItem { Content = Label("role.source"), Tag = "source", FontSize = 20, FontWeight = FontWeight.SemiBold });
+                RoleCombo.Items.Add(new ComboBoxItem { Content = Label("role.receiver"), Tag = "receiver", FontSize = 20, FontWeight = FontWeight.SemiBold });
+            }
+            RoleCombo.SelectedIndex = cfg.Mode == "receiver" ? 1 : 0;
+            _roleComboPlace = cfg.Machine ?? "";
+            _roleComboLanguage = Localization.Language;
+        }
+        finally
+        {
+            _syncingRoleCombo = false;
+        }
+    }
+
+    private void OnRoleSelectionChanged(object? sender, SelectionChangedEventArgs e)
+    {
+        if (_loading || _syncingRoleCombo) return;
+        var mode = RoleCombo.SelectedIndex == 1 ? "receiver" : "source";
+        if (mode == StatusService.Current.Config.Mode) return;
+        SetMode(mode);
     }
 
     private void OnApplyClick(object? sender, RoutedEventArgs e) => ApplyConfig(verifyReceiverAfterSave: true);
@@ -426,6 +473,9 @@ public partial class MainWindow : Window
     private void UpdateHideIpButton()
     {
         var hidden = StatusService.Current.Config.HideIp;
+        HideIpButton.Classes.Set("active", hidden);
+        PrivacyGlyph.Data = StandardPrivacyIcons.Geometry(hidden);
+        PrivacyGlyph.Stroke = Application.Current?.Resources[hidden ? "FlAccentBrush" : "FlHeaderTextBrush"] as IBrush ?? Brushes.Transparent;
         ToolTip.SetTip(HideIpButton, Localization.T(hidden ? "header.hide_ip_tip_on" : "header.hide_ip_tip_off"));
     }
 
@@ -700,21 +750,28 @@ public partial class MainWindow : Window
 
         StatusText.Text = title;
         StatusText.Classes.Set("working", working);
-        ChannelBadgeProgram.Text = badge.Program;
-        ChannelBadgeModel.Text = badge.Model;
-        ChannelBadgeModel.IsVisible = badge.Model.Length > 0;
+        ChannelBadgeLine.Text = badge.Text;
         ChannelBadge.Background = new SolidColorBrush(Color.Parse(badge.Background));
         ChannelBadge.BorderBrush = new SolidColorBrush(Color.Parse(badge.Foreground));
-        var badgeForeground = new SolidColorBrush(Color.Parse(badge.Foreground));
-        ChannelBadgeProgram.Foreground = badgeForeground;
-        ChannelBadgeModel.Foreground = badgeForeground;
+        // В покое — основной текст темы (тёмный, контрастный), в работе — цвет канала.
+        var badgeForeground = new SolidColorBrush(Color.Parse(
+            badge.Kind == AgentChannelKind.Idle ? ThemeManager.Current.Text : badge.Foreground));
+        ChannelBadgeLine.Foreground = badgeForeground;
         ToolTip.SetTip(ChannelBadge, badge.Hint);
 
+        var cfgNow = StatusService.Current.Config;
+        if (_roleComboPlace != (cfgNow.Machine ?? "") || _roleComboLanguage != Localization.Language)
+            PopulateRoleCombo(cfgNow);
+        var wantedRoleIndex = s.Mode == "receiver" ? 1 : 0;
+        if (RoleCombo.SelectedIndex != wantedRoleIndex)
+        {
+            _syncingRoleCombo = true;
+            try { RoleCombo.SelectedIndex = wantedRoleIndex; }
+            finally { _syncingRoleCombo = false; }
+        }
         SourcePanel.IsVisible = s.Mode == "source";
         ReceiverPanel.IsVisible = s.Mode == "receiver";
         ModeCaption.Text = Localization.T(s.Mode == "receiver" ? "mode.receiver_caption" : "mode.source_caption");
-        SourceChoice.Classes.Set("active", s.Mode == "source");
-        ReceiverChoice.Classes.Set("active", s.Mode == "receiver");
         HeaderSubtitleText.Text = Localization.T(s.Mode == "receiver" ? "app.subtitle_receiver" : "app.subtitle_source");
         var header = Localization.T("app.name") + " · "
                      + Localization.T(s.Mode == "receiver" ? "role.receiver" : "role.source");
